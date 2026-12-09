@@ -4,7 +4,7 @@ Version: 0.3.0
 Authors@R:
     person("R.", "Heller", email = "raban.heller@uni-ulm.de",
            role = c("aut", "cre", "cph"),
-      comment = c(affiliation = "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"))
+      comment = c(affiliation = "Ulm University"))
 Description: Generates finite Miura sheets using a closed-form rigid folding
     map and samples their surfaces with known flat material coordinates.
     Provides dimension-reduction benchmarks, product and orthonormal lift

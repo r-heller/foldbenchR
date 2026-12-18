@@ -1,3 +1,25 @@
+# Verification guide for version 0.4
+
+The tests use synthetic sheets with known material coordinates. Run the
+checks in [CONTRIBUTING.md](CONTRIBUTING.md) and the installed benchmark.
+For changes to the geometry or scoring, also review the following cases.
+
+* `test-audit.R` compares neighbour scores with independent full distance
+  matrices. It covers ties, extreme coordinate units, nearly closed folds,
+  all-facet interiors, single-row inputs and invalid simulation settings.
+* `test-benchmark.R` checks the Procrustes residual against a singular-value
+  calculation and compares every fold with direct sampling under each
+  noise model. It exercises random callbacks and failure recovery.
+* `test-plots.R` checks the crease count, facet projection and the exact
+  triangles and edge runs passed to the optional interactive renderer.
+* The flat PCA control should have negligible error. The shortcut heuristic
+  can trigger on a flat sheet when the requested graph is dense. It cannot
+  establish when a particular method will fail.
+
+The checks establish consistency with this idealised model. They do not
+validate physical sheet behaviour or certify a general method ranking.
+The historical record below concerns version 0.2 only.
+
 # Standalone revival and verification — 30 October 2026
 
 Owner decision: revive the standalone package. The release scope and acceptance

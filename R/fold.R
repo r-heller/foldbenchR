@@ -11,7 +11,9 @@
 #' unfold(miura_ori(2, 2))
 #' @export
 unfold <- function(pattern) {
-  if (inherits(pattern, "fold_manifold")) return(pattern$truth)
+  if (inherits(pattern, "fold_manifold")) {
+    return(pattern$truth)
+  }
   .check_pattern(pattern)
   pattern$vertices
 }
@@ -23,8 +25,8 @@ unfold <- function(pattern) {
 #' zero-thickness kinematic model, without collision/contact mechanics.
 #' @param pattern A Miura `crease_pattern`.
 #' @param theta Normalised folding parameter in `[0, 1]`: zero is flat and one
-#'   is fully folded, with overlapping facets. It is not a dihedral angle.
-#'   For manifold benchmarks use `theta < 1`; the endpoint is not injective.
+#'   is fully folded. Overlap is possible at this endpoint.
+#'   For manifold benchmarks use `theta < 1`; this parameter is not a dihedral angle.
 #' @return A `fold_manifold` with `coords`, `truth`, `pattern`, `theta` and
 #'   `corrugation_angle` (radians, equal to `theta * alpha`).
 #' @family folding
@@ -33,27 +35,37 @@ unfold <- function(pattern) {
 #' dim(m$coords)
 #' @export
 fold <- function(pattern, theta = 0) {
-  .check_pattern(pattern); .check_theta(theta)
-  if (pattern$family != "miura") {
-    stop("No certified folding map for this family; only miura_ori() supports folding and sampling.", call. = FALSE)
-  }
+  .check_miura(pattern)
+  .check_theta(theta)
   p <- pattern$params
   phi <- theta * p$alpha
-  i <- pattern$grid$col - 1L; j <- pattern$grid$row - 1L
-  # The trigonometric product avoids cancellation at small alpha.
-  Lx <- p$a * cos(phi); H <- p$a * sin(phi)
-  dx <- p$b * cos(p$alpha) / cos(phi)
-  Ly <- p$b * sqrt(max(0, sin(p$alpha + phi) * sin(p$alpha - phi))) / cos(phi)
+  i <- pattern$grid$col - 1L
+  j <- pattern$grid$row - 1L
+  # Evaluate sin(alpha + phi) without rounding the sum near pi.
+  # Separate square roots also avoid underflow for small sector angles.
+  Lx <- p$a * cos(phi)
+  H <- p$a * sin(phi)
+  dx <- p$b * (cos(p$alpha) / cos(phi))
+  plus <- sin(p$alpha) * cos(phi) + cos(p$alpha) * sin(phi)
+  Ly <- p$b * (sqrt(plus) * sqrt(sin(p$alpha - phi)) / cos(phi))
   coords <- cbind(x = i * Lx + (j %% 2L) * dx, y = j * Ly, z = (i %% 2L) * H)
   if (theta == 0) coords <- cbind(pattern$vertices, z = 0)
-  structure(list(coords = coords, truth = pattern$vertices, pattern = pattern,
-                 theta = theta, corrugation_angle = phi), class = "fold_manifold")
+  .check_coordinates(coords)
+  structure(list(
+    coords = coords, truth = pattern$vertices, pattern = pattern,
+    theta = theta, corrugation_angle = phi
+  ), class = "fold_manifold")
 }
 
 # Map material points by their cell coordinates, preserving the affine facet map.
 .map_flat <- function(pattern, truth, theta) {
+  vertices <- fold(pattern, theta)$coords
+  if (theta == 0) {
+    return(cbind(truth, z = 0))
+  }
   p <- pattern$params
-  h <- p$b * sin(p$alpha); offset <- p$b * cos(p$alpha)
+  h <- p$b * sin(p$alpha)
+  offset <- p$b * cos(p$alpha)
   ycell <- truth[, 2] / h
   row <- pmin(pmax(floor(ycell), 0), p$n_rows - 1L)
   v <- ycell - row
@@ -62,7 +74,6 @@ fold <- function(pattern, theta = 0) {
   col <- pmin(pmax(floor(xcell), 0), p$n_cols - 1L)
   u <- xcell - col
   idx <- col * (p$n_rows + 1L) + row + 1L
-  vertices <- fold(pattern, theta)$coords
   vertices[idx, , drop = FALSE] +
     (vertices[idx + p$n_rows + 1L, , drop = FALSE] - vertices[idx, , drop = FALSE]) * u +
     (vertices[idx + 1L, , drop = FALSE] - vertices[idx, , drop = FALSE]) * v
@@ -82,8 +93,9 @@ fold <- function(pattern, theta = 0) {
 #' @param pattern A Miura `crease_pattern`.
 #' @param theta Normalised folding parameter; see [fold()].
 #' @param n Positive integer number of points.
-#' @param noise List with `type` (`"none"`, `"ambient"`, `"manifold"`,
-#'   `"outlier"`) and non-negative `sd`. Ambient Gaussian noise is in 3D.
+#' @param noise Named list with `type` (`"none"`, `"ambient"`, `"manifold"`,
+#'   `"outlier"`) and non-negative `sd`.
+#'   Omitted fields default to `"none"` and zero respectively. Ambient Gaussian noise is in 3D.
 #'   Manifold noise perturbs material coordinates and reflects them at the
 #'   finite sheet boundaries, then folds; it is not unbounded Gaussian noise.
 #'   Outlier noise displaces 2 percent of points (at least one) at `10 * sd`.
@@ -98,16 +110,20 @@ fold <- function(pattern, theta = 0) {
 #' @export
 sample_manifold <- function(pattern, theta = 0, n = 500,
                             noise = list(type = "none", sd = 0), seed = NULL) {
-  fold(pattern, theta)
-  .check_count(n, "n")
-  if (!is.list(noise)) stop("`noise` must be a list.", call. = FALSE)
-  type <- match.arg(noise$type %||% "none", c("none", "ambient", "manifold", "outlier"))
-  sd <- noise$sd %||% 0
-  if (!is.numeric(sd) || length(sd) != 1L || !is.finite(sd) || sd < 0) {
-    stop("noise `sd` must be a finite non-negative number.", call. = FALSE)
-  }
+  .check_theta(theta)
   if (!is.null(seed)) .local_seed(seed)
-  p <- pattern$params; flat <- pattern$vertices
+  design <- .draw_sample(pattern, n, noise)
+  list(X = .observe(pattern, design, theta), truth = design$truth)
+}
+
+.draw_sample <- function(pattern, n, noise) {
+  .check_miura(pattern)
+  .check_count(n, "n")
+  noise <- .check_noise(noise)
+  type <- noise$type
+  sd <- noise$sd
+  p <- pattern$params
+  flat <- pattern$vertices
   rows <- sample.int(p$n_rows, n, replace = TRUE)
   cols <- sample.int(p$n_cols, n, replace = TRUE)
   idx <- (cols - 1L) * (p$n_rows + 1L) + rows
@@ -115,30 +131,40 @@ sample_manifold <- function(pattern, theta = 0, n = 500,
     (flat[idx + 1L, , drop = FALSE] - flat[idx, , drop = FALSE]) * stats::runif(n) +
     (flat[idx + p$n_rows + 1L, , drop = FALSE] - flat[idx, , drop = FALSE]) * stats::runif(n)
   if (type == "manifold" && sd > 0) {
-    u <- u + matrix(stats::rnorm(2L * n, 0, sd), nrow = n)
+    u <- u + matrix(stats::rnorm(2 * n, 0, sd), nrow = n)
     h <- p$b * sin(p$alpha)
     u[, 2] <- .reflect_interval(u[, 2], p$n_rows * h)
     ycell <- u[, 2] / h
-    row <- pmin(floor(ycell), p$n_rows - 1L); v <- ycell - row
+    row <- pmin(floor(ycell), p$n_rows - 1L)
+    v <- ycell - row
     shift <- ifelse(row %% 2L == 0L, v, 1 - v) * p$b * cos(p$alpha)
     u[, 1] <- shift + .reflect_interval(u[, 1] - shift, p$n_cols * p$a)
   }
-  X <- .map_flat(pattern, u, theta)
-  if (type == "ambient" && sd > 0) X <- X + matrix(stats::rnorm(length(X), 0, sd), nrow = n)
+  .check_coordinates(u)
+  delta <- NULL
+  if (type == "ambient" && sd > 0) delta <- matrix(stats::rnorm(3 * n, 0, sd), nrow = n)
   if (type == "outlier" && sd > 0) {
-    k <- max(1L, round(0.02 * n)); hit <- sample.int(n, k)
-    X[hit, ] <- X[hit, ] + matrix(stats::rnorm(k * 3, 0, sd * 10), nrow = k)
+    k <- max(1L, round(0.02 * n))
+    hit <- sample.int(n, k)
+    delta <- matrix(0, n, 3L)
+    delta[hit, ] <- stats::rnorm(k * 3, 0, sd * 10)
   }
-  list(X = X, truth = u)
+  list(truth = u, delta = delta)
 }
 
-#' Product of two folded manifolds
+.observe <- function(pattern, design, theta) {
+  x <- .map_flat(pattern, design$truth, theta)
+  if (!is.null(design$delta)) x <- x + design$delta
+  .check_coordinates(x)
+  x
+}
+
+#' Product of folded manifolds
 #'
-#' Stacks the ambient coordinates of `k` folded sheets side by side. The result
-#' has intrinsic dimension `2k` in ambient dimension `3k`, and its exact
-#' unfolding is the product of the individual flat patterns — so ground truth
-#' survives the construction. This is what lifts the benchmark off intrinsic
-#' dimension 2.
+#' Stack the ambient and material coordinates of several samples by row.
+#' For `k` independently sampled Miura sheets the product has `2k` material
+#' coordinates and `3k` ambient coordinates. Reusing the same sample can
+#' reduce intrinsic dimension. Rows are paired by position.
 #'
 #' @param ... Two or more lists as returned by [sample_manifold()], all with
 #'   the same number of rows.
@@ -151,14 +177,18 @@ sample_manifold <- function(pattern, theta = 0, n = 500,
 #' @export
 fold_product <- function(...) {
   parts <- lapply(list(...), .check_sample)
-  if (length(parts) < 2L) stop("`fold_product()` needs at least two manifolds.",
-                               call. = FALSE)
+  if (length(parts) < 2L) {
+    .abort("`fold_product()` needs at least two manifolds.")
+  }
   n <- vapply(parts, function(p) nrow(p$X), integer(1))
   if (length(unique(n)) != 1L) {
-    stop("All manifolds must have the same number of points.", call. = FALSE)
+    .abort("All manifolds must have the same number of points.")
   }
-  list(X = do.call(cbind, lapply(parts, `[[`, "X")),
-       truth = do.call(cbind, lapply(parts, `[[`, "truth")))
+  parts <- unname(parts)
+  list(
+    X = do.call(cbind, lapply(parts, `[[`, "X")),
+    truth = do.call(cbind, lapply(parts, `[[`, "truth"))
+  )
 }
 
 
@@ -184,14 +214,13 @@ lift <- function(manifold, ambient_dim, seed = NULL) {
   manifold <- .check_sample(manifold)
   .check_count(ambient_dim, "ambient_dim")
   d <- ncol(manifold$X)
-  if (!is.numeric(ambient_dim) || length(ambient_dim) != 1L ||
-      ambient_dim <= d) {
-    stop("`ambient_dim` must be a single number greater than ncol(X).",
-         call. = FALSE)
+  if (ambient_dim <= d) {
+    .abort("`ambient_dim` must be a single number greater than ncol(X).")
   }
   if (!is.null(seed)) .local_seed(seed)
-  A <- matrix(stats::rnorm(d * ambient_dim), nrow = d)
-  A <- qr.Q(qr(t(A)))[, seq_len(d), drop = FALSE]   # orthonormal columns
+  A <- matrix(stats::rnorm(as.double(d) * ambient_dim), nrow = d)
+  A <- qr.Q(qr(t(A)))[, seq_len(d), drop = FALSE] # orthonormal columns
   manifold$X <- manifold$X %*% t(A)
+  .check_coordinates(manifold$X)
   manifold
 }

@@ -1,4 +1,13 @@
-# Standalone package revival
+# Standalone Miura benchmarks
+
+## Version 0.4
+
+Paired fold sweeps, joint scores, row-wise neighbour ranking, mesh views
+and runnable tutorials are included. The shortcut heuristic still stores
+all flat pair distances. Scaling it to large samples remains open.
+Future mechanisms require a specified folding branch and geometry tests.
+
+## Original revival plan
 
 Owner decision, 30 October 2026: revive the standalone scientific package.
 
@@ -15,7 +24,7 @@ is a finite, zero-thickness Miura sheet with free boundaries.
 3. Core enhancement: product and orthonormal lift workflows with distance
    checks, a compact reproducible benchmark, and documented provenance.
 4. Deferred research: certify Yoshimura/waterbomb kinematics, collision/thickness
-   mechanics, and scalable nearest-neighbour metrics. A flat pattern alone does
+   mechanics, and large-sample shortcut detection. A flat pattern alone does
    not qualify a mechanism for the benchmark.
 
 Completion means the geometry and workflow tests, source-package check, clean

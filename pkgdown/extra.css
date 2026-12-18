@@ -1,0 +1,6 @@
+/* Maintain a usable scene on narrow screens. */
+@media (max-width: 700px) {
+  .template-article .plotly.html-widget {
+    height: min(80vw, 440px) !important;
+  }
+}

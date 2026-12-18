@@ -37,3 +37,17 @@ The book records no certified Yoshimura folding that activates every advertised
 crease family. Its waterbomb implementation is also withheld. The package makes
 no general impossibility claim about either origami family: those are unresolved
 implementation and scientific-validation tasks here.
+
+## Numerical evaluation and scoring
+
+Near the upper angle limit the sum of the two angles can round near pi.
+The implementation evaluates the first sine by its addition formula and
+takes the two square roots separately before multiplying. The mathematical
+map above is unchanged.
+
+Reconstruction aligns the embedding to the material coordinates by a
+similarity transformation. It reports the root mean squared Euclidean
+residual in material units without normalising by the spread of the sheet.
+For neighbourhood scores, the reference is the flat Euclidean chart.
+Ties are resolved by input order. See `score_embedding()` for the rank
+penalty and the distinct meaning of overlap.

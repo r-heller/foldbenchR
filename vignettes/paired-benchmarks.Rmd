@@ -1,0 +1,142 @@
+---
+title: "Paired benchmarks, noise and higher dimensions"
+output:
+  rmarkdown::html_vignette:
+    css: foldbench.css
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Paired benchmarks, noise and higher dimensions}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+resource_files:
+  - foldbench.css
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8,
+                      fig.height = 3.3, dpi = 120, out.width = "100%")
+```
+
+To vary one feature of the experiment at a time, the same rows are used across
+fold angles and methods for a given seed. Each seed defines a sheet sample,
+and the comparison is repeated with different samples. All calculations run
+offline.
+
+## Compare two methods on matched inputs
+
+```{r methods}
+library(foldbenchR)
+p <- miura_ori(4, 6)
+grid <- c(0, 0.6, 0.9, 0.98)
+project_xy <- function(x) x[, 1:2, drop = FALSE]
+pca <- benchmark_folds(p, grid, n = 200, k = 10, seed = 42)
+xy <- benchmark_folds(p, grid, n = 200, k = 10, seed = 42, embed = project_xy)
+data.frame(theta = grid, PCA = pca$rmse, XY = xy$rmse,
+           difference = pca$rmse - xy$rmse)
+```
+
+A positive difference means that the fixed x-y projection had the smaller
+error for that fold. It uses knowledge of the coordinate axes. Rotating
+the input before projection would change that comparison.
+
+Replace `project_xy` with any function that accepts only the observed matrix
+and returns one finite pair per input row, in order. Never sort or drop
+rows. Random callbacks draw successively from the same seeded stream.
+Record method settings and control any external random generator separately.
+
+## Check sensitivity to the sample
+
+```{r replicates}
+library(ggplot2)
+source(system.file("examples", "figures.R", package = "foldbenchR"))
+runs <- do.call(rbind, lapply(41:45, function(seed) {
+  data.frame(seed, benchmark_folds(p, c(seq(0, 0.9, 0.1), 0.95, 0.98),
+                                   n = 200, k = 10, seed = seed))
+}))
+if (nrow(runs) != 60 || max(runs$rmse[runs$theta == 0]) >= 1e-10) {
+  cli::cli_abort("Check the replicate count and flat controls.")
+}
+```
+
+```{r curves, fig.alt="For five PCA runs, error rises and neighbour overlap falls most sharply near the fully folded state."}
+pca_curves(runs)
+```
+
+Thin lines show the five runs. Points joined by thick lines are medians
+within each fold. The five seeds illustrate the variability between runs. They provide no
+estimate of performance across other geometries. Observations within a sweep
+are paired. Do not treat the 60 rows as independent replicates.
+
+## Vary the neighbourhood
+
+```{r k}
+s <- sample_manifold(p, 0.9, 200, seed = 42)
+y <- prcomp(s$X)$x[, 1:2]
+do.call(rbind, lapply(c(1, 5, 10, 20), function(k) {
+  data.frame(k, score_embedding(y, s$truth, k))
+}))
+```
+
+The RMSE is independent of `k`. Choose `1 <= k < n/2` for joint scoring.
+Overlap alone admits `k < n`. Self is excluded and distance ties are resolved
+by row order. With duplicates, a common row permutation can therefore alter
+the result. Start with a few hundred rows. Rank scoring processes a row
+at a time but still considers every pair.
+
+```{r shortcut}
+short_circuit_theta(p, k = 20, n = 200, grid = seq(0, 0.99, by = 0.03),
+                    seed = 42)
+```
+
+This diagnostic asks whether **any** directed ambient neighbour edge
+spans more than the median pairwise distance on the flat sheet. It uses
+quadratic storage for the flat distances. The first match depends on the
+grid, sample and `k`. Zero is possible for sparse samples, and `NA` means
+the supplied grid produced no match. The detector never evaluates an
+embedding algorithm.
+
+## Choose a noise model
+
+```{r noise}
+draw <- function(type) {
+  sample_manifold(p, 0.6, 200, noise = list(type = type, sd = 0.05), seed = 4)
+}
+clean <- draw("none")
+ambient <- draw("ambient")
+outlier <- draw("outlier")
+material <- draw("manifold")
+if (!identical(clean$truth, ambient$truth) ||
+      !identical(clean$truth, outlier$truth) ||
+      identical(clean$truth, material$truth)) {
+  cli::cli_abort("Unexpected material targets after adding noise.")
+}
+sum(rowSums(outlier$X != clean$X) > 0)
+benchmark_folds(p, grid, n = 200, k = 10, seed = 4,
+                noise = list(type = "ambient", sd = 0.05))
+```
+
+Ambient noise adds Gaussian displacements to all observed positions.
+Outliers receive ten times the requested standard deviation on about 2%
+of rows, at least one. Both retain the clean target. Material noise moves
+the target itself, reflects it inside the staggered boundary and then
+folds it. A paired sweep reuses the realised perturbations across folds.
+
+## Build a four-coordinate target
+
+```{r product}
+a <- sample_manifold(p, 0.4, 100, seed = 1)
+b <- sample_manifold(miura_ori(3, 3, alpha = pi / 4), 0.7, 100, seed = 2)
+pair <- fold_product(a, b)
+high <- lift(pair, ambient_dim = 20, seed = 3)
+if (!identical(pair$truth, high$truth) ||
+      max(abs(dist(pair$X) - dist(high$X))) >= 1e-10) {
+  cli::cli_abort("The lift changed the targets or ambient distances.")
+}
+score_embedding(prcomp(high$X)$x[, 1:4], high$truth, k = 5)
+```
+
+Use independently sampled factors for a product experiment. Duplicating
+a factor repeats the same information. The lift preserves ambient
+distances and changes the number of columns from six to twenty. Its target
+still has four columns. Report the seed, dimensions, fold parameters,
+sample size, noise, neighbourhood size and software versions with a result.

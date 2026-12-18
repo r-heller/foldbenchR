@@ -1,0 +1,18 @@
+body {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1.2rem;
+  color: #212121;
+  background: #fafafa;
+  font: 16px/1.65 Inter, system-ui, sans-serif;
+}
+h1, h2, h3 { line-height: 1.25; margin: 1.6em 0 .6em; }
+h1 { font-size: 2rem; letter-spacing: -.03em; }
+h2 { font-size: 1.4rem; border-bottom: 1px solid #d8d8d8; padding-bottom: .35em; }
+pre, code { font: .9rem/1.5 "JetBrains Mono", monospace; }
+pre { padding: .8em; background: #eee; overflow-x: auto; }
+a { color: #1565c0; }
+img { max-width: 100%; height: auto; }
+table { border-collapse: collapse; display: block; overflow-x: auto; }
+td, th { text-align: left; padding: .4em .8em; border-bottom: 1px solid #d8d8d8; }
+.caption { color: #43566a; font-size: .92em; }

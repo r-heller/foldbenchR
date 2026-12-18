@@ -4,19 +4,16 @@
 \name{foldbenchR-package}
 \alias{foldbenchR}
 \alias{foldbenchR-package}
-\title{foldbenchR: Crease-Pattern Manifolds as Ground Truth for Dimension Reduction}
+\title{Synthetic benchmarks with known material coordinates}
 \description{
-\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
-
-Generates finite Miura sheets using a closed-form rigid folding map and samples their surfaces with known flat material coordinates. Provides dimension-reduction benchmarks, product and orthonormal lift constructions, and reconstruction and neighbourhood metrics. Includes a flat Yoshimura pattern for geometric inspection; its folding kinematics and waterbomb mechanisms are not implemented. The rigid-panel Miura model follows Schenk and Guest (2013) \doi{10.1073/pnas.1217998110}.
+Start with \code{\link[=miura_ori]{miura_ori()}} and \code{\link[=benchmark_folds]{benchmark_folds()}} for a paired PCA
+baseline. Use \code{\link[=sample_manifold]{sample_manifold()}} to obtain one observed matrix and
+its reference, then \code{\link[=score_embedding]{score_embedding()}} to assess your own method.
+See \code{\link[=plot_fold]{plot_fold()}} for static and interactive views of the facets.
 }
 \seealso{
-Useful links:
-\itemize{
-  \item \url{https://github.com/r-heller/foldbenchR}
-  \item Report bugs at \url{https://github.com/r-heller/foldbenchR/issues}
-}
-
+\code{vignette("foldbenchR", package = "foldbenchR")},
+\code{vignette("paired-benchmarks", package = "foldbenchR")}
 }
 \author{
 \strong{Maintainer}: R. Heller \email{raban.heller@uni-ulm.de} (affiliation: Ulm University) [copyright holder]

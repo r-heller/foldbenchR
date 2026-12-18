@@ -2,7 +2,7 @@
 % Please edit documentation in R/fold.R
 \name{fold_product}
 \alias{fold_product}
-\title{Product of two folded manifolds}
+\title{Product of folded manifolds}
 \usage{
 fold_product(...)
 }
@@ -14,11 +14,10 @@ the same number of rows.}
 A list with \code{X} and \code{truth}.
 }
 \description{
-Stacks the ambient coordinates of \code{k} folded sheets side by side. The result
-has intrinsic dimension \verb{2k} in ambient dimension \verb{3k}, and its exact
-unfolding is the product of the individual flat patterns — so ground truth
-survives the construction. This is what lifts the benchmark off intrinsic
-dimension 2.
+Stack the ambient and material coordinates of several samples by row.
+For \code{k} independently sampled Miura sheets the product has \verb{2k} material
+coordinates and \verb{3k} ambient coordinates. Reusing the same sample can
+reduce intrinsic dimension. Rows are paired by position.
 }
 \examples{
 a <- sample_manifold(miura_ori(2, 2), pi / 8, 40, seed = 1)

@@ -1,0 +1,53 @@
+url: https://r-heller.github.io/foldbenchR/
+
+template:
+  package: themakR
+  params:
+    part_of: '<a href="https://github.com/r-heller">R. Heller’s research software</a>'
+
+development:
+  mode: auto
+
+home:
+  sidebar:
+    structure: [links, license, community, citation, authors]
+
+articles:
+- title: Learn foldbenchR
+  contents:
+  - foldbenchR
+  - paired-benchmarks
+  - articles/geometry
+
+reference:
+- title: Run a benchmark
+  contents:
+  - benchmark_folds
+  - score_embedding
+  - short_circuit_theta
+- title: Construct and sample a sheet
+  contents:
+  - miura_ori
+  - fold
+  - unfold
+  - sample_manifold
+  - fold_product
+  - lift
+- title: Measure reconstruction and neighbourhoods
+  contents:
+  - reconstruction_error
+  - trustworthiness
+  - continuity
+  - knn_preservation
+- title: Inspect geometry
+  contents:
+  - plot_crease
+  - plot_fold
+  - autoplot.fold_manifold
+- title: Flat patterns and unsupported mechanisms
+  contents:
+  - yoshimura
+  - waterbomb
+- title: Package
+  contents:
+  - foldbenchR-package

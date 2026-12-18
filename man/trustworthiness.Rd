@@ -20,9 +20,11 @@ A number in \verb{[0, 1]}; 1 is perfect.
 }
 \description{
 Penalises points that are close in the embedding but far apart in the
-original space. Field-standard, kNN-based, and known to be optimistic —
-which is the point of measuring it here alongside
-\code{\link[=reconstruction_error]{reconstruction_error()}}.
+reference space. All three neighbourhood scores exclude the query
+itself and break Euclidean distance ties by original row position.
+Coordinates are matched by row, regardless of row names. Use material
+coordinates as \code{X} when the target is recovery of the flat sheet.
+See \code{\link[=score_embedding]{score_embedding()}} for the normalisation and computational cost.
 }
 \examples{
 m <- sample_manifold(miura_ori(3, 3), pi / 8, 60, seed = 1)
@@ -30,9 +32,11 @@ trustworthiness(m$X, m$truth, k = 5)
 }
 \seealso{
 Other evaluation:
+\code{\link[=benchmark_folds]{benchmark_folds()}},
 \code{\link[=continuity]{continuity()}},
 \code{\link[=knn_preservation]{knn_preservation()}},
 \code{\link[=reconstruction_error]{reconstruction_error()}},
+\code{\link[=score_embedding]{score_embedding()}},
 \code{\link[=short_circuit_theta]{short_circuit_theta()}}
 }
 \concept{evaluation}

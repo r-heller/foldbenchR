@@ -1,6 +1,6 @@
 Package: foldbenchR
 Title: Crease-Pattern Manifolds as Ground Truth for Dimension Reduction
-Version: 0.3.0
+Version: 0.4.0
 Authors@R:
     person("R.", "Heller", email = "raban.heller@uni-ulm.de",
            role = c("aut", "cre", "cph"),
@@ -18,12 +18,20 @@ BugReports: https://github.com/r-heller/foldbenchR/issues
 Encoding: UTF-8
 Language: en-GB
 Depends: R (>= 4.1)
-Imports: ggplot2, stats, rlang, vegan
+Imports:
+    cli (>= 3.4.0),
+    ggplot2 (>= 3.4.0),
+    rlang,
+    stats,
+    vegan
 Suggests:
+    grid,
     knitr,
+    plotly,
     rmarkdown,
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
+Config/Needs/website: CTTIR/themakR, pkgdown (>= 2.1.0)
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

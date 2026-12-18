@@ -2,10 +2,9 @@
 #'
 #' Root mean squared distance between an embedding and the known truth, after
 #' removing the similarity transform (translation, rotation, reflection,
-#' uniform scale) that no embedding method can be expected to recover. This is
-#' the headline metric of the package: unlike trustworthiness or continuity it
-#' is measured directly against the exact unfolding, not against a
-#' neighbourhood proxy.
+#' uniform scale). The result is expressed in the units of the material
+#' coordinates. Scaling the truth changes the units of the score. The
+#' transformation is fitted to every row, including outliers.
 #'
 #' @param embedding An `n x d` matrix produced by a dimension-reduction method.
 #' @param truth An `n x d` matrix of true coordinates, from [unfold()].
@@ -20,23 +19,26 @@ reconstruction_error <- function(embedding, truth) {
   embedding <- .as_matrix(embedding, "embedding")
   truth <- .as_matrix(truth, "truth")
   if (!identical(dim(embedding), dim(truth))) {
-    stop("`embedding` and `truth` must have matching dimensions.",
-         call. = FALSE)
+    .abort("`embedding` and `truth` must have matching dimensions.")
   }
-  if (sum(scale(embedding, scale = FALSE)^2) == 0 || sum(scale(truth, scale = FALSE)^2) == 0) {
-    stop("Reconstruction requires non-constant embedding and truth.", call. = FALSE)
+  target <- .prepare_coords(truth)
+  estimate <- .prepare_coords(embedding)
+  if (target$constant || estimate$constant) {
+    .abort("Reconstruction requires non-constant embedding and truth.")
   }
-  fit <- vegan::procrustes(truth, embedding, symmetric = FALSE)
-  sqrt(mean(rowSums((fit$Yrot - fit$X)^2)))
+  fit <- vegan::procrustes(target$x, estimate$x, symmetric = FALSE)
+  sqrt(mean(rowSums((fit$Yrot - fit$X)^2))) * target$unit
 }
 
 
 #' Trustworthiness of an embedding
 #'
 #' Penalises points that are close in the embedding but far apart in the
-#' original space. Field-standard, kNN-based, and known to be optimistic —
-#' which is the point of measuring it here alongside
-#' [reconstruction_error()].
+#' reference space. All three neighbourhood scores exclude the query
+#' itself and break Euclidean distance ties by original row position.
+#' Coordinates are matched by row, regardless of row names. Use material
+#' coordinates as `X` when the target is recovery of the flat sheet.
+#' See [score_embedding()] for the normalisation and computational cost.
 #'
 #' @param X Original coordinates, `n x p`.
 #' @param Y Embedding, `n x d`.
@@ -50,7 +52,7 @@ reconstruction_error <- function(embedding, truth) {
 #' trustworthiness(m$X, m$truth, k = 5)
 #' @export
 trustworthiness <- function(X, Y, k = 10) {
-  .rank_metric(X, Y, k, direction = "trust")
+  .neighbour_scores(X, Y, k)[["trustworthiness"]]
 }
 
 
@@ -67,7 +69,7 @@ trustworthiness <- function(X, Y, k = 10) {
 #' continuity(m$X, m$truth, k = 5)
 #' @export
 continuity <- function(X, Y, k = 10) {
-  .rank_metric(X, Y, k, direction = "cont")
+  .neighbour_scores(X, Y, k)[["continuity"]]
 }
 
 
@@ -84,13 +86,7 @@ continuity <- function(X, Y, k = 10) {
 #' knn_preservation(m$X, m$truth, k = 5)
 #' @export
 knn_preservation <- function(X, Y, k = 10) {
-  X <- .as_matrix(X, "X"); Y <- .as_matrix(Y, "Y")
-  if (nrow(X) != nrow(Y)) stop("`X` and `Y` must have the same number of rows.", call. = FALSE)
-  nx <- .knn(X, k)
-  ny <- .knn(Y, k)
-  mean(vapply(seq_len(nrow(nx)),
-              function(i) length(intersect(nx[i, ], ny[i, ])) / k,
-              numeric(1)))
+  .neighbour_scores(X, Y, k, ranked = FALSE)
 }
 
 
@@ -109,22 +105,31 @@ knn_preservation <- function(X, Y, k = 10) {
 #' @return First matching parameter or `NA_real_` when no grid value matches.
 #' @family evaluation
 #' @examples
-#' short_circuit_theta(miura_ori(3, 3), k = 5, n = 60,
-#'                     grid = seq(0, 0.95, length.out = 5), seed = 1)
+#' short_circuit_theta(miura_ori(3, 3),
+#'   k = 5, n = 60,
+#'   grid = seq(0, 0.95, length.out = 5), seed = 1
+#' )
 #' @export
 short_circuit_theta <- function(pattern, k = 10, n = 300,
                                 grid = seq(0, 0.95, length.out = 25), seed = NULL) {
-  .check_pattern(pattern); .check_count(n, "n"); .check_count(k, "k")
-  if (k >= n) stop("`k` must be smaller than `n`.", call. = FALSE)
-  if (!is.numeric(grid) || !length(grid) || any(!is.finite(grid)) || any(grid < 0 | grid > 1)) {
-    stop("`grid` must contain normalised parameters in [0, 1].", call. = FALSE)
-  }
+  .check_pattern(pattern)
+  .check_count(n, "n")
+  .check_count(k, "k")
+  if (k >= n) .abort("`k` must be smaller than `n`.")
+  .check_parameters(grid)
   material <- sample_manifold(pattern, theta = 0, n = n, seed = seed)$truth
-  d_true <- as.matrix(stats::dist(material))
-  threshold <- stats::median(d_true[upper.tri(d_true)])
+  distances <- stats::dist(.prepare_coords(material)$x)
+  threshold <- stats::median(distances)
+  d_true <- as.matrix(distances)
   for (theta in sort(unique(grid))) {
-    nb <- .knn(.map_flat(pattern, material, theta), k)
-    if (any(vapply(seq_len(n), function(i) any(d_true[i, nb[i, ]] > threshold), logical(1)))) return(theta)
+    x <- .map_flat(pattern, material, theta)
+    x <- .prepare_coords(x)$x
+    for (i in seq_len(n)) {
+      nb <- .neighbour_order(x, i)[seq_len(k)]
+      if (any(d_true[i, nb] > threshold)) {
+        return(theta)
+      }
+    }
   }
   NA_real_
 }

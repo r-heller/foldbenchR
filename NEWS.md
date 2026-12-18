@@ -1,3 +1,18 @@
+# foldbenchR 0.4.0
+
+* Add `benchmark_folds()` for paired sweeps with fixed material points,
+  repeatable noise and a user-defined embedding function. Add
+  `score_embedding()` for joint reconstruction and neighbourhood scoring.
+* Stream exact neighbour ranks one row at a time. Stabilise metric
+  calculations at extreme coordinate scales and Miura lengths near full
+  folding. Retain the original asymmetric Procrustes error in material units.
+* Speed up mesh construction while retaining vertex, crease and face order.
+  Allow single-row samples in products and lifts.
+* Reject fractional seeds, partial noise names, unknown fields and
+  non-scalar parameters. Use the full noise names in existing scripts.
+* Add `plot_fold()`, an optional interactive `plot_fold_3d()` mesh,
+  two executable tutorials, figure scripts and a grouped reference site.
+
 # foldbenchR 0.3.0
 
 * Prepare the package for CRAN: maintainer address at Ulm University, `URL`,

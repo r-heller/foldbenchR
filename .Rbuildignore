@@ -20,3 +20,7 @@
 ^codemeta\.json$
 ^\.zenodo\.json$
 ^README\.Rmd$
+^\.lintr$
+^tools/render-figures\.R$
+^vignettes/articles$
+^CONTRIBUTING\.md$

@@ -28,8 +28,10 @@ knn_preservation(m$X, m$truth, k = 5)
 }
 \seealso{
 Other evaluation:
+\code{\link[=benchmark_folds]{benchmark_folds()}},
 \code{\link[=continuity]{continuity()}},
 \code{\link[=reconstruction_error]{reconstruction_error()}},
+\code{\link[=score_embedding]{score_embedding()}},
 \code{\link[=short_circuit_theta]{short_circuit_theta()}},
 \code{\link[=trustworthiness]{trustworthiness()}}
 }

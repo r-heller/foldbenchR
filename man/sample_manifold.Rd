@@ -19,8 +19,9 @@ sample_manifold(
 
 \item{n}{Positive integer number of points.}
 
-\item{noise}{List with \code{type} (\code{"none"}, \code{"ambient"}, \code{"manifold"},
-\code{"outlier"}) and non-negative \code{sd}. Ambient Gaussian noise is in 3D.
+\item{noise}{Named list with \code{type} (\code{"none"}, \code{"ambient"}, \code{"manifold"},
+\code{"outlier"}) and non-negative \code{sd}.
+Omitted fields default to \code{"none"} and zero respectively. Ambient Gaussian noise is in 3D.
 Manifold noise perturbs material coordinates and reflects them at the
 finite sheet boundaries, then folds; it is not unbounded Gaussian noise.
 Outlier noise displaces 2 percent of points (at least one) at \code{10 * sd}.

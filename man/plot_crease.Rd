@@ -13,14 +13,15 @@ plot_crease(pattern)
 A \code{ggplot} object.
 }
 \description{
-Mountain and valley creases are distinguished by linetype \strong{and} colour, so
-the figure survives greyscale printing and colour vision deficiency.
+Colour and line type identify mountain and valley creases. Boundaries
+enclose the sheet and unassigned edges appear as dotted lines.
 }
 \examples{
 plot_crease(miura_ori(3, 3))
 }
 \seealso{
 Other plotting:
-\code{\link[=autoplot.fold_manifold]{autoplot.fold_manifold()}}
+\code{\link[=autoplot.fold_manifold]{autoplot.fold_manifold()}},
+\code{\link[=plot_fold]{plot_fold()}}
 }
 \concept{plotting}

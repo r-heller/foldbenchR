@@ -1,82 +1,116 @@
 # foldbenchR <picture class="cttir-readme-logo"><source class="cttir-logo-dark-source" media="(prefers-color-scheme: dark)" srcset="man/figures/logo-dark.png" /><img src="man/figures/logo.png" align="right" alt="foldbenchR logo" width="120" height="139" /></picture>
-A standalone R package for dimension-reduction benchmarks built from finite
-Miura sheets. Sample a folded surface, retain the matching flat material
-coordinates, and compare reconstructions and neighbourhoods against them.
 
-The supported folding mechanism is Miura-ori. Yoshimura is available as a flat
-triangular pattern for inspection; Yoshimura folding and waterbomb geometry are
-research tasks, not implemented benchmark families. See [the roadmap](https://github.com/r-heller/foldbenchR/blob/main/ROADMAP.md).
+<!-- badges: start -->
+[![R package checks](https://github.com/r-heller/foldbenchR/actions/workflows/check.yaml/badge.svg)](https://github.com/r-heller/foldbenchR/actions/workflows/check.yaml)
+[![License MIT](https://img.shields.io/badge/license-MIT-1565C0.svg)](https://opensource.org/license/mit)
+[![Lifecycle experimental](https://img.shields.io/badge/lifecycle-experimental-E69F00.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
 
-## Install and run
+How much of a folded sheet can an embedding recover? **foldbenchR** gives
+each observed 3D point a known position on the flat sheet. Fit your method
+to the observations, then measure how well it recovers the original
+positions and neighbours.
 
-Requires R 4.1 or newer, with CRAN packages ggplot2, rlang and vegan. Install
-the development version from GitHub:
+![The same finite Miura sheet at fold parameters 0, 0.55 and 0.90. Shading follows facet orientation.](man/figures/miura.png)
+
+## Install
+
+Use R 4.1 or later. To build the tutorials, install **knitr** and
+**rmarkdown** and make sure Pandoc is available.
 
 ```r
-# install.packages("remotes")
+install.packages(c("remotes", "knitr", "rmarkdown"))
 remotes::install_github("r-heller/foldbenchR", build_vignettes = TRUE)
 ```
 
-Or from a clone:
+For a local development checkout use `remotes::install_local(".", build_vignettes = TRUE)`.
+Install **plotly** separately for the optional interactive view.
 
-```sh
-Rscript --vanilla -e 'install.packages(c("ggplot2", "rlang", "vegan"), repos="https://cloud.r-project.org")'
-R CMD INSTALL .
-Rscript --vanilla -e 'source(system.file("examples", "benchmark.R", package="foldbenchR"))'
-```
+## A benchmark in three lines
 
 ```r
 library(foldbenchR)
-p <- miura_ori(n_rows = 4, n_cols = 6, a = 1, b = 1, alpha = pi/3)
-m <- sample_manifold(p, theta = 0.6, n = 200, seed = 42)
-y <- prcomp(m$X)$x[, 1:2]
-reconstruction_error(y, m$truth)
-trustworthiness(m$truth, y, k = 10)
+p <- miura_ori(n_rows = 4, n_cols = 6)
+benchmark_folds(p, grid = c(0, 0.3, 0.6, 0.9), n = 200, k = 10, seed = 42)
+```
+
+The default baseline is principal component analysis (PCA). Each row uses
+the same material points. The flat control should reconstruct to numerical
+precision.
+
+| Fold | Aligned RMSE | Trustworthiness | Continuity | Neighbour overlap |
+|---:|---:|---:|---:|---:|
+| 0.0 | < 0.0001 | 1.0000 | 1.0000 | 1.0000 |
+| 0.3 | 0.0319 | 0.9999 | 0.9999 | 0.9845 |
+| 0.6 | 0.1251 | 0.9991 | 0.9992 | 0.9275 |
+| 0.9 | 0.2609 | 0.9923 | 0.9930 | 0.7695 |
+
+At 0.9, PCA retains about 77% of the directed neighbour pairs. The
+trustworthiness score stays above 0.99 because a nearby replacement incurs
+only a small rank penalty. The RMSE measures the remaining positional
+error in material units after fitting a similarity transformation.
+
+![PCA across five samples. Reconstruction error increases and overlap falls as the fold tightens.](man/figures/benchmark.png)
+
+Thin lines show seeds 41–45. The points and thick lines show the median
+at each fold. These are synthetic controls for one geometry. The example
+does not establish performance on other manifolds.
+
+## Try another embedding
+
+```r
+s <- sample_manifold(p, theta = 0.7, n = 200, seed = 42)
+xy <- function(x) x[, 1:2, drop = FALSE]
+score_embedding(xy(s$X), s$truth, k = 10)
+benchmark_folds(p, seed = 42, embed = xy)
+
 plot_crease(p)
+sheet <- fold(p, theta = 0.7)
+plot_fold(sheet)
+if (interactive() && requireNamespace("plotly", quietly = TRUE)) {
+  plot_fold_3d(sheet)
+}
 ```
 
-The introductory vignette walks through a complete benchmark:
-`vignette("foldbenchR", package = "foldbenchR")`.
+Supply a function that takes the observed matrix and returns one pair
+of coordinates per row in the same order. Keep the reference coordinates
+out of model fitting. Choose `k < n/2` for joint scoring. Rank scores break
+ties by row order and use linear working memory at fixed dimension.
+They still compare all pairs. Start with a few hundred points.
 
-`theta` is a normalised folding parameter: 0 is flat, 1 is fully folded and
-self-overlapping. Use values below 1 for manifold benchmarks. It is not a
-radian dihedral angle. `fold()` returns the corresponding corrugation angle.
+## Tutorials
 
-## What the benchmark establishes
+* `vignette("foldbenchR", package = "foldbenchR")` walks through the
+  geometry, sampling, alignment and the four scores.
+* `vignette("paired-benchmarks", package = "foldbenchR")` covers matched
+  seeds, noise, neighbourhood size, product sheets and orthonormal lifts.
+* The installed files `system.file("examples", package = "foldbenchR")`
+  include a runnable benchmark and both plotting helpers. Run
+  `Rscript tools/render-figures.R` from the repository root with **pkgload**
+  and **ragg** installed to reproduce the figures.
 
-All facet distances and angles are preserved by the Miura map. The known truth
-is the flat material coordinate of each sample, not the output of another
-embedding algorithm. On a finite non-convex sheet, flat Euclidean distances need
-not equal shortest paths constrained to that sheet. The package models ideal
-zero-thickness panels, not material stiffness, thickness or collision mechanics.
+## Scope and migration
 
-`fold_product()` combines independently sampled sheets; `lift()` applies a
-random orthonormal map and preserves ambient distances. Distinct independent
-samples are necessary to interpret a product as having the full product
-intrinsic dimension. Ambient and outlier noise retain the clean latent truth;
-reflected material noise remains within the finite sheet. See function help.
+The [geometry notes](https://github.com/r-heller/foldbenchR/blob/main/GEOMETRY.md)
+give the rigid-panel map and provenance. `theta` is a fraction of the
+sector angle. Use `0 <= theta < 1` for experiments because facets can
+overlap at 1. The target is flat Euclidean position. Distances can differ
+from shortest paths constrained to the finite sheet. The model omits
+stiffness, thickness and collision mechanics.
 
-Rank metrics use deterministic row-order tie breaking and quadratic memory/time
-in sample size. Start with a few hundred points. `short_circuit_theta()` is a
-sample-dependent median-distance heuristic, not a universal failure threshold.
+Only Miura folds are supported. `yoshimura()` gives a flat triangular mesh.
+`waterbomb()` raises an informative error. The shortcut heuristic retains
+a quadratic distance matrix and depends on the sample, grid and `k`.
 
-## Development and migration
+Recompute version 0.1 results. Version 0.2 replaced the accordion map and
+introduced normalised `theta`. The Miura parameter `b` is a side length
+(old flat row height `h` corresponds to `b = h / sin(alpha)`). Vertex
+ordering is preserved. Boundaries are labelled `B`, and unassigned
+Yoshimura creases are labelled `U`. Version 0.4 checks seeds and noise
+fields strictly. Spell out each noise type and use integer seeds.
 
-```sh
-Rscript --vanilla -e 'install.packages(c("testthat", "roxygen2"), repos="https://cloud.r-project.org")'
-Rscript --vanilla -e 'testthat::test_local(stop_on_failure=TRUE)'
-R CMD build .
-R CMD check --as-cran --no-manual foldbenchR_0.3.0.tar.gz
-```
+## Citation
 
-Version 0.2 replaces the prototype's accordion map. Previous numerical results
-must be recomputed: there is no valid angle conversion from that different
-mechanism. `theta` now spans `[0,1]`; Miura `b` is the facet side length, not row
-height (old flat height `h` corresponds to `b=h/sin(alpha)`). Existing row/column
-vertex ordering is retained. Boundary labels are now `B`, facets are explicit,
-Yoshimura has real triangular faces and unassigned (`U`) interior edges, and
-unsupported folds fail. Regenerate figures and records from saved inputs.
-
-[Geometry and provenance](https://github.com/r-heller/foldbenchR/blob/main/GEOMETRY.md) records the map and validation criteria.
-[Maintenance evidence](https://github.com/r-heller/foldbenchR/blob/main/MAINTENANCE.md) distinguishes local checks from release
-acceptance. Package code is MIT, copyright R. Heller.
+Use `citation("foldbenchR")` for the installed software version. For the
+rigid-panel model see [Schenk and Guest (2013)](https://doi.org/10.1073/pnas.1217998110).
+The angle convention is specific to this package.

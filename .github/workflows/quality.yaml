@@ -1,0 +1,21 @@
+name: Package quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    uses: CTTIR/.github/.github/workflows/lint.yaml@8a080c9614449de5812c5a5c19a50cdf3b9e662a
+    with:
+      config-ref: 8a080c9614449de5812c5a5c19a50cdf3b9e662a
+      blocking: true
+      with-defaults: true
+  coverage:
+    uses: CTTIR/.github/.github/workflows/test-coverage.yaml@8a080c9614449de5812c5a5c19a50cdf3b9e662a
+    with:
+      floor: 95

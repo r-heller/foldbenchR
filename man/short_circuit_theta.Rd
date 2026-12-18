@@ -34,14 +34,18 @@ not a theorem about failure of a dimension-reduction method. It may already
 trigger at zero for sparse samples or large k.
 }
 \examples{
-short_circuit_theta(miura_ori(3, 3), k = 5, n = 60,
-                    grid = seq(0, 0.95, length.out = 5), seed = 1)
+short_circuit_theta(miura_ori(3, 3),
+  k = 5, n = 60,
+  grid = seq(0, 0.95, length.out = 5), seed = 1
+)
 }
 \seealso{
 Other evaluation:
+\code{\link[=benchmark_folds]{benchmark_folds()}},
 \code{\link[=continuity]{continuity()}},
 \code{\link[=knn_preservation]{knn_preservation()}},
 \code{\link[=reconstruction_error]{reconstruction_error()}},
+\code{\link[=score_embedding]{score_embedding()}},
 \code{\link[=trustworthiness]{trustworthiness()}}
 }
 \concept{evaluation}

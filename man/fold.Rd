@@ -10,8 +10,8 @@ fold(pattern, theta = 0)
 \item{pattern}{A Miura \code{crease_pattern}.}
 
 \item{theta}{Normalised folding parameter in \verb{[0, 1]}: zero is flat and one
-is fully folded, with overlapping facets. It is not a dihedral angle.
-For manifold benchmarks use \code{theta < 1}; the endpoint is not injective.}
+is fully folded. Overlap is possible at this endpoint.
+For manifold benchmarks use \code{theta < 1}; this parameter is not a dihedral angle.}
 }
 \value{
 A \code{fold_manifold} with \code{coords}, \code{truth}, \code{pattern}, \code{theta} and

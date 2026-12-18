@@ -1,128 +1,153 @@
 ---
 title: "Getting started with foldbenchR"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: foldbench.css
+    toc: true
 vignette: >
   %\VignetteIndexEntry{Getting started with foldbenchR}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+resource_files:
+  - foldbench.css
 ---
 
-```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
-                      fig.width = 6, fig.height = 4, dpi = 72)
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 3.6, dpi = 120, out.width = "100%")
 ```
 
-foldbenchR builds dimension-reduction benchmarks from finite Miura sheets.
-Each sampled point has a position on the folded surface in three dimensions
-and a known flat *material* coordinate on the unfolded sheet. An embedding
-method sees only the folded positions; its output can then be compared with
-the flat coordinates, which serve as ground truth.
+In foldbenchR, finite Miura sheets serve as benchmarks for the evaluation
+of dimension-reduction methods. The extent to which a two-dimensional
+embedding recovers a sheet folded into three dimensions can be assessed
+for each individual point. Each sampled row has a
+position `X` on the folded surface and a known position `truth` on the flat
+sheet. Keep `truth` aside until scoring.
 
-```{r library}
+## Read the crease pattern
+
+```{r crease, fig.alt="Four rows of six parallelograms with alternating blue mountain and dashed orange valley creases."}
 library(foldbenchR)
+p <- miura_ori(n_rows = 4, n_cols = 6, a = 1, b = 1, alpha = pi / 3)
+p
+plot_crease(p)
 ```
 
-## A Miura sheet
+The sheet has `length(p$facets)` facets (here `r length(p$facets)`).
+`a` and `b` are their side lengths. `alpha` is the acute sector angle in
+radians. The outer boundary stays free. The first face lists its four
+vertices in counter-clockwise order on the flat sheet.
 
-`miura_ori()` builds a finite crease pattern of parallelogram facets. `a` and
-`b` are the facet side lengths and `alpha` the sector angle.
-
-```{r pattern}
-pattern <- miura_ori(n_rows = 4, n_cols = 6, a = 1, b = 1, alpha = pi / 3)
-pattern
-plot_crease(pattern)
+```{r vertices}
+ids <- p$facets[[1]]
+unfold(p)[ids, ]
 ```
 
-## Folding and sampling
+## Inspect a rigid fold
 
-`theta` is a normalised folding parameter: 0 is flat and 1 is fully folded
-(and self-overlapping). Use values below 1 for benchmarks. `fold()` places the
-vertices with the closed-form rigid folding map, and `ggplot2::autoplot()`
-shows the x-z profile of the folded sheet.
+`theta` goes from 0 (flat) to 1 (fully folded). Its product with `alpha`
+gives the corrugation angle in radians. Use `theta < 1` in a benchmark
+because facets can overlap at the endpoint.
 
-```{r fold}
-folded <- fold(pattern, theta = 0.6)
-folded$corrugation_angle
-ggplot2::autoplot(folded)
+```{r folded, fig.alt="Shaded facets of the corrugated Miura sheet at theta 0.6."}
+m <- fold(p, theta = 0.6)
+m$corrugation_angle
+plot_fold(m)
 ```
 
-`sample_manifold()` samples points uniformly on the facets and returns both
-the folded positions `X` and their flat material coordinates `truth`. A seed
-makes the sample reproducible without changing the caller's random-number
-state.
+Shading encodes the orientation of each face. Check rigidity independently
+by comparing the four sides and two diagonals before and after folding.
+
+```{r rigid}
+lengths_at <- function(x) as.numeric(dist(x[ids, ]))
+gap <- max(abs(lengths_at(m$coords) - lengths_at(m$truth)))
+if (gap >= 1e-12) cli::cli_abort("The first face changed shape.")
+gap
+```
+
+To see the x-z projection, run `ggplot2::autoplot(m)`. For a rotatable
+triangle mesh, install the optional package **plotly** and run
+`plot_fold_3d(m)` in a WebGL-capable viewer.
+
+## Keep observations and targets separate
 
 ```{r sample}
-m <- sample_manifold(pattern, theta = 0.6, n = 200, seed = 42)
-dim(m$X)
-dim(m$truth)
+s <- sample_manifold(p, theta = 0.9, n = 200, seed = 42)
+head(cbind(s$X, material_x = s$truth[, 1], material_y = s$truth[, 2]), 4)
 ```
 
-## Scoring an embedding
+As the facets are of equal area, each is sampled with equal probability.
+Positions are then sampled uniformly within each selected facet. This keeps points inside the
+zigzag boundary. A supplied seed restores the caller's random stream after
+the draw. Without a seed the stream advances.
 
-Any method that maps `X` to two dimensions can be scored against `truth`. Here
-principal component analysis serves as a linear baseline.
+## Score a linear baseline
 
 ```{r score}
-y <- prcomp(m$X)$x[, 1:2]
-reconstruction_error(y, m$truth)
-trustworthiness(m$truth, y, k = 10)
-continuity(m$truth, y, k = 10)
-knn_preservation(m$truth, y, k = 10)
+y <- prcomp(s$X)$x[, 1:2]
+scores <- score_embedding(y, s$truth, k = 10)
+scores
 ```
 
-`reconstruction_error()` is zero for an embedding that differs from the truth
-only by a similarity transformation. The rank-based neighbourhood metrics lie
-in `[0, 1]`, with 1 meaning perfect preservation.
+All four scores compare matched rows. The **aligned RMSE** is in the units
+of the flat sheet. It removes translation, rotation, reflection and uniform
+scaling before measuring the remaining positional error.
 
-## A folding sweep
+**Trustworthiness** penalises newly introduced neighbours according to how
+far down the original ranking they were. **Continuity** reverses the roles
+and penalises lost neighbours. **Neighbour overlap** counts the proportion
+of directed neighbour pairs retained. All three are best at 1.
 
-Re-using the same seed keeps the material sample fixed, so only the folding
-parameter changes between rows. A flat sheet is recovered exactly by PCA; the
-linear baseline degrades as the sheet folds.
+Here trustworthiness is `r round(scores$trustworthiness, 3)` but only
+`r sprintf("%.2f%%", 100 * scores$knn_preservation)` of the 2,000 directed
+edges survive. Replacing the tenth neighbour with the eleventh costs very
+little in a rank penalty and still loses one full edge in the overlap.
+
+```{r compare, fig.alt="Points coloured by their original horizontal position. The PCA reconstruction compresses the material pattern.", fig.height=3.1}
+library(ggplot2)
+fit <- vegan::procrustes(s$truth, y)
+paired <- rbind(
+  data.frame(x = fit$X[, 1], y = fit$X[, 2], panel = "Material coordinates"),
+  data.frame(x = fit$Yrot[, 1], y = fit$Yrot[, 2], panel = "PCA after alignment")
+)
+paired$position <- rep(s$truth[, 1], 2)
+ggplot(paired, aes(x, y, colour = position)) +
+  geom_point(size = 1.6) +
+  facet_wrap(~panel, nrow = 1) +
+  scale_colour_viridis_c(option = "C", end = 0.85, guide = "none") +
+  coord_equal() +
+  labs(x = NULL, y = NULL) +
+  theme_minimal()
+```
+
+Colour follows each point's original horizontal position. Both panels use
+the same axes. Changing the embedding's orientation alone cannot improve
+the aligned error.
+
+## Run the flat control first
 
 ```{r sweep}
-sweep <- do.call(rbind, lapply(c(0, 0.3, 0.6, 0.9), function(theta) {
-  s <- sample_manifold(pattern, theta = theta, n = 200, seed = 42)
-  e <- prcomp(s$X)$x[, 1:2]
-  data.frame(theta = theta,
-             rmse = reconstruction_error(e, s$truth),
-             trustworthiness = trustworthiness(s$truth, e, k = 10))
-}))
-sweep
+result <- benchmark_folds(p, grid = c(0, 0.3, 0.6, 0.9),
+                          n = 200, k = 10, seed = 42)
+if (result$rmse[1] >= 1e-10 || result$knn_preservation[1] != 1) {
+  cli::cli_abort("The flat PCA control failed.")
+}
+result
 ```
 
-`short_circuit_theta()` reports the first folding parameter at which ambient
-nearest neighbours start to join points that are far apart on the flat sheet.
-It is a sample- and `k`-dependent heuristic, not a universal threshold. For
-this sheet and sample, shortcuts appear only close to the fully folded state;
-`NA` would mean that no value of the grid produced one.
+For the flat sheet, recovery by PCA is exact up to floating-point precision.
+This row serves as the control for the remaining comparisons. The material
+points remain fixed throughout the sweep, so only the folding parameter
+varies between rows.
 
-```{r shortcut}
-short_circuit_theta(pattern, k = 20, n = 200,
-                    grid = seq(0, 0.99, by = 0.03), seed = 42)
-```
-
-## Higher dimensions
-
-`fold_product()` stacks independently sampled sheets, raising the intrinsic
-dimension, and `lift()` applies a random orthonormal map into a larger ambient
-space. Both keep the ground truth.
-
-```{r product}
-a <- sample_manifold(miura_ori(3, 3), theta = 0.4, n = 100, seed = 1)
-b <- sample_manifold(miura_ori(3, 3, alpha = pi / 4), theta = 0.4, n = 100,
-                     seed = 2)
-prod <- fold_product(a, b)
-dim(prod$X)
-dim(prod$truth)
-dim(lift(prod, ambient_dim = 20, seed = 3)$X)
-```
-
-## Scope
-
-Only the Miura mechanism is supported for folding and sampling. `yoshimura()`
-returns a flat triangular pattern for inspection, and `waterbomb()` fails with
-an informative error. The model assumes ideal zero-thickness panels without
-stiffness, thickness or collision mechanics. The geometry and its validation
-criteria are described in the package's `GEOMETRY.md`, installed with
+For multiple seeds, noise and custom embedding functions see
+`vignette("paired-benchmarks", package = "foldbenchR")`.
+The derivation is installed at
 `system.file("doc", "GEOMETRY.md", package = "foldbenchR")`.
+
+The target is flat Euclidean position. On a non-convex sheet a straight
+segment can leave the material, so its length can differ from a shortest
+path confined to the sheet. The model describes rigid zero-thickness
+panels. It omits contact, stiffness and finite thickness. Only Miura
+folding is available. `yoshimura()` supplies a flat mesh for inspection
+and `waterbomb()` reports an unsupported mechanism.

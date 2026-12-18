@@ -17,36 +17,49 @@
 #' @export
 miura_ori <- function(n_rows = 4, n_cols = 4, a = 1, b = 1, alpha = pi / 3) {
   .check_grid(n_rows, n_cols, a, b)
-  if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) ||
-      alpha <= 0 || alpha >= pi / 2) {
-    stop("`alpha` must be a finite number strictly between 0 and pi/2.", call. = FALSE)
+  if (!.scalar(alpha) || alpha <= 0 || alpha >= pi / 2) {
+    .abort("`alpha` must be a finite number strictly between 0 and pi/2.")
+  }
+  a <- as.double(a)
+  b <- as.double(b)
+  # Reject a sheet whose stagger loses an entire side in double precision.
+  offset <- b * cos(alpha)
+  if (b * sin(alpha) == 0 || offset + a == offset) {
+    .abort("Facet dimensions exceed the representable range. Rescale the sides.")
   }
   grid <- expand.grid(row = seq_len(n_rows + 1L), col = seq_len(n_cols + 1L))
-  i <- grid$col - 1L; j <- grid$row - 1L
+  i <- grid$col - 1L
+  j <- grid$row - 1L
   vertices <- cbind(x = i * a + (j %% 2L) * b * cos(alpha), y = j * b * sin(alpha))
-  idx <- function(row, col) (col - 1L) * (n_rows + 1L) + row
-  facets <- list(); creases <- list()
-  add <- function(from, to, assignment) {
-    creases[[length(creases) + 1L]] <<- data.frame(from, to, assignment)
-  }
-  for (row in seq_len(n_rows)) for (col in seq_len(n_cols)) {
-    facets[[length(facets) + 1L]] <- c(idx(row, col), idx(row, col + 1L),
-                                     idx(row + 1L, col + 1L), idx(row + 1L, col))
-  }
-  for (row in seq_len(n_rows + 1L)) for (col in seq_len(n_cols)) {
-    label <- if (row %in% c(1L, n_rows + 1L)) "B" else
-      if ((col + row) %% 2L == 0L) "M" else "V"
-    add(idx(row, col), idx(row, col + 1L), label)
-  }
-  for (col in seq_len(n_cols + 1L)) for (row in seq_len(n_rows)) {
-    label <- if (col %in% c(1L, n_cols + 1L)) "B" else
-      if (col %% 2L == 0L) "M" else "V"
-    add(idx(row, col), idx(row + 1L, col), label)
-  }
-  structure(list(vertices = vertices, facets = facets, creases = do.call(rbind, creases),
-                 grid = grid, family = "miura",
-                 params = list(n_rows = n_rows, n_cols = n_cols, a = a, b = b, alpha = alpha)),
-            class = "crease_pattern")
+  .check_coordinates(vertices)
+  # Facets and horizontal creases are row-major. Vertical creases and
+  # vertices are column-major. Retain the original public ordering.
+  stride <- n_rows + 1L
+  row <- rep(seq_len(stride), each = n_cols)
+  col <- rep(seq_len(n_cols), stride)
+  start <- (col - 1L) * stride + row
+  cells <- start[row <= n_rows]
+  facets <- lapply(cells, function(i) c(i, i + stride, i + stride + 1L, i + 1L))
+  horizontal <- ifelse(row == 1L | row == stride, "B",
+    ifelse((row + col) %% 2L == 0L, "M", "V")
+  )
+  vertical <- which(grid$row <= n_rows)
+  j <- grid$col[vertical]
+  labels <- ifelse(j == 1L | j == n_cols + 1L, "B",
+    ifelse(j %% 2L == 0L, "M", "V")
+  )
+  creases <- data.frame(
+    from = c(start, vertical), to = c(start + stride, vertical + 1L),
+    assignment = c(horizontal, labels)
+  )
+  structure(
+    list(
+      vertices = vertices, facets = facets, creases = creases,
+      grid = grid, family = "miura",
+      params = list(n_rows = n_rows, n_cols = n_cols, a = a, b = b, alpha = alpha)
+    ),
+    class = "crease_pattern"
+  )
 }
 
 #' Construct a flat Yoshimura diamond pattern
@@ -64,28 +77,45 @@ miura_ori <- function(n_rows = 4, n_cols = 4, a = 1, b = 1, alpha = pi / 3) {
 #' @export
 yoshimura <- function(n_rows = 4, n_cols = 4, a = 1, b = 1) {
   .check_grid(n_rows, n_cols, a, b)
+  a <- as.double(a)
+  b <- as.double(b)
   grid <- expand.grid(row = seq_len(n_rows + 1L), col = seq_len(n_cols + 1L))
-  vertices <- cbind(x = (grid$col - 1L) * a + ((grid$row - 1L) %% 2L) * a / 2,
-                    y = (grid$row - 1L) * b)
+  vertices <- cbind(
+    x = (grid$col - 1L) * a + ((grid$row - 1L) %% 2L) * a / 2,
+    y = (grid$row - 1L) * b
+  )
   idx <- function(row, col) (col - 1L) * (n_rows + 1L) + row
-  facets <- list()
-  for (row in seq_len(n_rows)) for (col in seq_len(n_cols)) {
-    q <- c(idx(row, col), idx(row, col + 1L), idx(row + 1L, col + 1L), idx(row + 1L, col))
-    triangles <- if (row %% 2L == 1L) list(q[c(1, 2, 4)], q[c(2, 3, 4)]) else
-      list(q[c(1, 2, 3)], q[c(1, 3, 4)])
-    facets <- c(facets, triangles)
+  .check_coordinates(vertices)
+  facets <- vector("list", 2L * n_rows * n_cols)
+  k <- 0L
+  for (row in seq_len(n_rows)) {
+    for (col in seq_len(n_cols)) {
+      q <- c(idx(row, col), idx(row, col + 1L), idx(row + 1L, col + 1L), idx(row + 1L, col))
+      triangles <- if (row %% 2L == 1L) {
+        list(q[c(1, 2, 4)], q[c(2, 3, 4)])
+      } else {
+        list(q[c(1, 2, 3)], q[c(1, 3, 4)])
+      }
+      facets[k + 1:2] <- triangles
+      k <- k + 2L
+    }
   }
   edges <- do.call(rbind, lapply(facets, function(v) {
-    w <- c(v[-1], v[1]); cbind(from = pmin(v, w), to = pmax(v, w))
+    w <- c(v[-1], v[1])
+    cbind(from = pmin(v, w), to = pmax(v, w))
   }))
   key <- paste(edges[, 1], edges[, 2], sep = ":")
   unique_edges <- !duplicated(key)
   creases <- as.data.frame(edges[unique_edges, , drop = FALSE])
-  creases$assignment <- ifelse(table(key)[key[unique_edges]] == 1L, "B", "U")
-  structure(list(vertices = vertices, facets = facets, creases = creases,
-                 grid = grid, family = "yoshimura",
-                 params = list(n_rows = n_rows, n_cols = n_cols, a = a, b = b)),
-            class = "crease_pattern")
+  creases$assignment <- ifelse(duplicated(key, fromLast = TRUE)[unique_edges], "U", "B")
+  structure(
+    list(
+      vertices = vertices, facets = facets, creases = creases,
+      grid = grid, family = "yoshimura",
+      params = list(n_rows = n_rows, n_cols = n_cols, a = a, b = b)
+    ),
+    class = "crease_pattern"
+  )
 }
 
 #' Waterbomb research placeholder
@@ -100,7 +130,7 @@ yoshimura <- function(n_rows = 4, n_cols = 4, a = 1, b = 1) {
 #' try(waterbomb())
 #' @export
 waterbomb <- function(n_rows = 4, n_cols = 4, a = 1, b = 1) {
-  stop("waterbomb geometry and kinematics are not implemented; use miura_ori() for the supported benchmark.", call. = FALSE)
+  .abort("waterbomb is not implemented. Use miura_ori() for benchmarks.")
 }
 
 #' @export

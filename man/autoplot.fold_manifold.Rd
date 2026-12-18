@@ -15,13 +15,15 @@
 A \code{ggplot} object showing the x-z profile of the fold.
 }
 \description{
-A method for \code{\link[ggplot2:autoplot]{ggplot2::autoplot()}}. It can also be called directly.
+A method for \code{\link[ggplot2:autoplot]{ggplot2::autoplot()}}. It shows all crease segments projected
+onto the x-z plane. Several rows can coincide in this view.
 }
 \examples{
 ggplot2::autoplot(fold(miura_ori(3, 3), theta = 0.5))
 }
 \seealso{
 Other plotting:
-\code{\link[=plot_crease]{plot_crease()}}
+\code{\link[=plot_crease]{plot_crease()}},
+\code{\link[=plot_fold]{plot_fold()}}
 }
 \concept{plotting}

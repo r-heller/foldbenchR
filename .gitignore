@@ -8,3 +8,7 @@ vignettes/*.html
 vignettes/*.R
 /doc/
 /Meta/
+
+/docs/
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds

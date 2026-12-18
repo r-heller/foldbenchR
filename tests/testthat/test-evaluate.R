@@ -19,20 +19,27 @@ test_that("rank metrics are 1 for a faithful embedding and bounded otherwise", {
   expect_equal(knn_preservation(m$truth, m$truth, k = 5), 1)
 
   t_mixed <- trustworthiness(m$X, m$truth, k = 5)
-  expect_gte(t_mixed, 0); expect_lte(t_mixed, 1)
+  expect_gte(t_mixed, 0)
+  expect_lte(t_mixed, 1)
 })
 
 test_that("shortcut sweep uses one material sample with an independently measured threshold", {
-  p <- miura_ori(4, 4); grid <- seq(0, 0.95, length.out = 7); n <- 60; k <- 5
+  p <- miura_ori(4, 4)
+  grid <- seq(0, 0.95, length.out = 7)
+  n <- 60
+  k <- 5
   truth <- sample_manifold(p, 0, n, seed = 23)$truth
-  d <- as.matrix(dist(truth)); threshold <- median(d[upper.tri(d)])
+  d <- as.matrix(dist(truth))
+  threshold <- median(d[upper.tri(d)])
   expected <- NA_real_
   for (th in grid) {
     X <- sample_manifold(p, th, n, seed = 23)$X
-    ambient <- as.matrix(dist(X)); diag(ambient) <- Inf
+    ambient <- as.matrix(dist(X))
+    diag(ambient) <- Inf
     edges <- lapply(seq_len(n), function(i) order(ambient[i, ])[seq_len(k)])
     if (any(vapply(seq_len(n), function(i) any(d[i, edges[[i]]] > threshold), logical(1)))) {
-      expected <- th; break
+      expected <- th
+      break
     }
   }
   expect_equal(short_circuit_theta(p, k, n, rev(grid), seed = 23), expected)

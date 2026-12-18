@@ -1,27 +1,19 @@
-## Submission
+## Candidate 0.4.0
 
-This is a new submission.
+New submission. The package uses synthetic examples. Both installed
+tutorials and the tests run offline. The optional interactive 3D view
+uses plotly. The separate pkgdown site uses themakR.
 
-foldbenchR is pure R code with CRAN dependencies only. It needs no network
-access, external software or compiled code. Examples, tests and the vignette
-use small synthetic samples and complete in a few seconds.
+## Local checks on 18 December 2026
 
-## Test environments
+Full `R CMD check --as-cran` on the same built archive, including PDF and
+HTML manual checks and both vignette rebuilds.
 
-* Local: macOS (aarch64-apple-darwin), R 4.6.1, 14 November 2026:
-  full `R CMD check --as-cran` on the built source tarball, including
-  PDF manual compilation with TinyTeX (TeX Live 2026) and HTML manual
-  validation. This supersedes the earlier local check environment.
-* GitHub Actions: macos-latest (release), windows-latest (release),
-  ubuntu-latest (devel, release, oldrel-1), with `--as-cran`
+* Ubuntu 26.04.1 LTS, x86_64, R 4.6.2
+* Ubuntu 26.04.1 LTS, x86_64, R-devel snapshot r90659 (10 October 2026)
 
-## R CMD check results
+Both runs returned 0 errors, 0 warnings and 1 NOTE for a new submission.
+Each ran 1,997 test expectations with no warnings, failures or skips.
+Review the hosted matrix on the exact revision before submission.
 
-0 errors | 0 warnings | 1 note
-
-* checking CRAN incoming feasibility ... NOTE
-  New submission
-
-Should the spell checker flag 'Miura', 'Yoshimura' or 'waterbomb' in the
-description: these are names of origami crease patterns and are spelled
-correctly.
+Miura, Yoshimura and waterbomb are names of origami crease patterns.

@@ -18,10 +18,9 @@ from the truth only by a similarity transform.
 \description{
 Root mean squared distance between an embedding and the known truth, after
 removing the similarity transform (translation, rotation, reflection,
-uniform scale) that no embedding method can be expected to recover. This is
-the headline metric of the package: unlike trustworthiness or continuity it
-is measured directly against the exact unfolding, not against a
-neighbourhood proxy.
+uniform scale). The result is expressed in the units of the material
+coordinates. Scaling the truth changes the units of the score. The
+transformation is fitted to every row, including outliers.
 }
 \examples{
 p <- miura_ori(3, 3)
@@ -29,8 +28,10 @@ reconstruction_error(unfold(p), unfold(p))
 }
 \seealso{
 Other evaluation:
+\code{\link[=benchmark_folds]{benchmark_folds()}},
 \code{\link[=continuity]{continuity()}},
 \code{\link[=knn_preservation]{knn_preservation()}},
+\code{\link[=score_embedding]{score_embedding()}},
 \code{\link[=short_circuit_theta]{short_circuit_theta()}},
 \code{\link[=trustworthiness]{trustworthiness()}}
 }

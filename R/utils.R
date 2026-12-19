@@ -25,7 +25,7 @@
 
 .check_pattern <- function(x) {
   if (!inherits(x, "crease_pattern")) {
-    .abort("`pattern` must be a crease_pattern from miura_ori() or yoshimura().")
+    .abort("`pattern` must be a crease_pattern from miura_ori(), yoshimura() or waterbomb().")
   }
   invisible(TRUE)
 }
@@ -114,9 +114,9 @@
   invisible(TRUE)
 }
 
-.check_miura <- function(pattern) {
+.check_family <- function(pattern) {
   .check_pattern(pattern)
-  if (!identical(pattern$family, "miura")) {
-    .abort("No certified folding map for this family. Use miura_ori().")
+  if (!isTRUE(pattern$family %in% c("miura", "yoshimura", "waterbomb"))) {
+    .abort("Unknown folding family.")
   }
 }

@@ -1,0 +1,116 @@
+---
+title: "Folding open Yoshimura and waterbomb sheets"
+output:
+  rmarkdown::html_vignette:
+    css: foldbench.css
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Folding open Yoshimura and waterbomb sheets}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+resource_files:
+  - foldbench.css
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8,
+                      fig.height = 4.8, dpi = 120, out.width = "100%")
+```
+
+A horizontal line on a folded triangular sheet can look like a smooth
+arc from a distance. Up close, each segment must stay straight. This
+tutorial checks that the edges keep their lengths, then follows a fixed
+sample through the fold to see what a linear projection loses.
+
+## Choose a cut
+
+```{r sheets}
+library(foldbenchR)
+y <- yoshimura(n_rows = 6, n_cols = 5, b = sqrt(3) / 2)
+w <- waterbomb(n_rows = 5, n_cols = 5)
+y
+w
+```
+
+For Yoshimura the horizontal pitch is `a` and the next row is `b`
+units away. The value above gives equilateral triangles at unit pitch.
+All rows contain the same number of vertices. Waterbomb inserts a shorter
+row of centres halfway between successive corner rows. Its default
+`b = a` gives two layers of right isosceles triangles per cell row.
+The two side edges recede by half a pitch at every centre row.
+
+```{r gallery, fig.alt="Two rows of triangular facets at three stages of bending. Yoshimura has equal row lengths. Waterbomb alternates longer corner rows and shorter centre rows."}
+source(system.file("examples", "figures.R", package = "foldbenchR"))
+open_gallery()
+```
+
+## Inspect the seam
+
+Both cuts follow the same symmetric path. Every horizontal edge is a
+chord of a circle. Each new row turns by half a step relative to its
+neighbour and moves along the axis. The endpoints stay apart. Here
+is a view along the axis with all the rows superimposed.
+
+```{r seam, fig.height=3.7, fig.alt="An axial view of two staggered sets of straight chords. The ends remain separated at the bottom of the arc."}
+m <- fold(w, theta = 1)
+ggplot2::autoplot(m)
+c(turn_per_pitch = 2 * m$half_step, row_spacing = m$rise)
+```
+
+Lines that cross in this projection can belong to different rows.
+Use `plot_fold_3d(m)` with **plotly** installed to rotate the sheet.
+For these two constructors `theta = 1` is the end of the chosen open
+path. Miura reaches a collapsed state at one. Neither the dihedral
+angles nor the difficulty of recovering the chart are matched between
+patterns at equal `theta`.
+
+## Check the triangles
+
+During the fold a triangle's tip moves radially outwards from the
+midpoint of its base. The axial row spacing decreases just enough to
+keep the altitude fixed. Three unchanged side lengths fix the shape
+of a triangle. We can check them all without using the folding formula.
+
+```{r audit}
+edge_error <- function(sheet) {
+  e <- sheet$pattern$creases
+  lengths_at <- function(v) {
+    sqrt(rowSums((v[e$from, ] - v[e$to, ])^2))
+  }
+  max(abs(lengths_at(sheet$truth) - lengths_at(sheet$coords)))
+}
+grid <- seq(0, 1, by = 0.1)
+errors <- sapply(list(Yoshimura = y, Waterbomb = w), function(p) {
+  vapply(grid, function(t) edge_error(fold(p, t)), numeric(1))
+})
+apply(errors, 2, max)
+if (max(errors) > 1e-12) cli::cli_abort("A triangle changed shape.")
+```
+
+Edge lengths alone would also pass for a sheet left entirely flat.
+The package tests therefore check the sign and size of each bend using
+the adjoining facets. The [geometry notes](https://github.com/r-heller/foldbenchR/blob/main/GEOMETRY.md)
+give the angle bounds and the argument for keeping the seam open.
+
+## Follow one sample through the fold
+
+```{r paired}
+runs <- benchmark_folds(w, grid = c(0, 0.25, 0.5, 0.75, 1),
+                        n = 240, k = 10, seed = 1001)
+runs[c("theta", "rmse", "knn_preservation")]
+if (runs$rmse[1] > 1e-10 || runs$knn_preservation[1] != 1) {
+  cli::cli_abort("The flat control failed.")
+}
+```
+
+PCA starts with the flat sheet. As it curls, distant material points
+can move close in projection. Here the last projection retains
+`r round(100 * tail(runs$knn_preservation, 1), 1)`% of the ten nearest
+neighbours on average. This is one sample. To examine variation, repeat
+the sweep with different seeds as in `vignette("paired-benchmarks")`.
+
+The [book experiment](https://github.com/r-heller/folding-in-r/blob/main/08-building-benchmarks.Rmd)
+uses 20 seeds, its own area sampler and a spread-normalised error.
+Its helpers take column counts first. Package RMSE is in material units.
+A seed identifies a draw within a sampler, so compare placements by
+using the same material coordinates when switching implementations.

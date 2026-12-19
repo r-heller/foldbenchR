@@ -15,7 +15,7 @@ A list with \code{X} and \code{truth}.
 }
 \description{
 Stack the ambient and material coordinates of several samples by row.
-For \code{k} independently sampled Miura sheets the product has \verb{2k} material
+For \code{k} independently sampled sheets the product has \verb{2k} material
 coordinates and \verb{3k} ambient coordinates. Reusing the same sample can
 reduce intrinsic dimension. Rows are paired by position.
 }

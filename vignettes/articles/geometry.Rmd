@@ -1,14 +1,29 @@
 ---
-title: "Explore the Miura mesh in 3D"
+title: "Explore Miura, Yoshimura and waterbomb in 3D"
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(fig.width = 8, fig.height = 3.2, dpi = 120, out.width = "100%")
 ```
 
-Drag the sheet to rotate it, zoom in on a crease, or double-click to
-reset the camera. The two triangles in each quadrilateral share an
-invisible diagonal. Only the original crease and boundary edges are drawn.
+Drag a sheet to rotate it, zoom in on a crease, or double-click to
+reset the camera. Interactive meshes use **plotly** and WebGL.
+The static views below show the same geometry.
+
+<script>
+(function () {
+  var canvas = document.createElement('canvas');
+  if (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')) return;
+  var style = document.createElement('style');
+  style.textContent = '.plotly.html-widget { display: none !important }';
+  document.head.appendChild(style);
+})();
+</script>
+
+## Miura
+
+The two triangles in each quadrilateral share an invisible diagonal.
+Only the original crease and boundary edges are drawn.
 
 ```{r widget, fig.height=5}
 library(foldbenchR)
@@ -16,9 +31,6 @@ p <- miura_ori(4, 6)
 sheet <- fold(p, theta = 0.72)
 plot_fold_3d(sheet)
 ```
-
-The interactive view requires **plotly** and WebGL. Use `plot_fold(sheet)`
-for a static view on paper or in a browser without WebGL.
 
 ## Compare three folds
 
@@ -42,11 +54,40 @@ if (max(errors) >= 1e-12) cli::cli_abort("A facet changed shape.")
 max(errors)
 ```
 
+## Triangular sheets
+
+In these two nets each triangle is a physical panel. At the same
+fraction of the path the right edges trace different outlines.
+
+```{r triangular-gallery, fig.height=4.8, fig.alt="Yoshimura and waterbomb bend from flat through two open poses. The shorter rows of the waterbomb produce matching notches on the two sides."}
+open_gallery()
+```
+
+### Yoshimura
+
+Start with equilateral triangles. Look across the staggered rows to
+see the two slanted crease directions meet along each horizontal valley.
+
+```{r yoshimura-widget, fig.height=5}
+y <- yoshimura(6, 5, b = sqrt(3) / 2)
+plot_fold_3d(fold(y, 0.65))
+```
+
+### Waterbomb
+
+Rotate the sheet and look down the row axis. The corner rows reach
+further than the intervening centre rows. At the endpoint the two
+sides of the cut remain distinct.
+
+```{r waterbomb-widget, fig.height=5}
+plot_fold_3d(fold(waterbomb(5, 5), 1))
+```
+
 ## Reproduce the figures
 
-The illustrations in the README are drawn using the following two helper functions. The paired
+The illustrations in the README are drawn using the following helper functions. The paired
 benchmarks tutorial builds the five-seed results table. From a checkout,
-`Rscript tools/render-figures.R` regenerates both PNGs with **ragg**.
+`Rscript tools/render-figures.R` regenerates all three PNGs with **ragg**.
 
 ```{r helpers, code=readLines(system.file("examples", "figures.R", package="foldbenchR"))}
 ```

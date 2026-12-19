@@ -6,7 +6,8 @@
 #' See [plot_fold()] for static and interactive views of the facets.
 #'
 #' @seealso `vignette("foldbenchR", package = "foldbenchR")`,
-#'   `vignette("paired-benchmarks", package = "foldbenchR")`
+#'   `vignette("paired-benchmarks", package = "foldbenchR")`,
+#'   `vignette("open-sheets", package = "foldbenchR")`
 #' @keywords internal
 "_PACKAGE"
 

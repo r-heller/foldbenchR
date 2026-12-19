@@ -148,6 +148,6 @@ The derivation is installed at
 The target is flat Euclidean position. On a non-convex sheet a straight
 segment can leave the material, so its length can differ from a shortest
 path confined to the sheet. The model describes rigid zero-thickness
-panels. It omits contact, stiffness and finite thickness. Only Miura
-folding is available. `yoshimura()` supplies a flat mesh for inspection
-and `waterbomb()` reports an unsupported mechanism.
+panels. It omits contact, stiffness and finite thickness. For the open
+Yoshimura and waterbomb paths, see
+`vignette("open-sheets", package = "foldbenchR")`.

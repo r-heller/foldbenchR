@@ -97,7 +97,7 @@ knn_preservation <- function(X, Y, k = 10) {
 #' sampled pairwise flat distances. This is a sample- and k-dependent diagnostic,
 #' not a theorem about failure of a dimension-reduction method. It may already
 #' trigger at zero for sparse samples or large k.
-#' @param pattern A Miura `crease_pattern`.
+#' @param pattern A `crease_pattern`.
 #' @param k Positive integer neighbourhood size less than `n`.
 #' @param n Number of sampled material points.
 #' @param grid Candidate normalised parameters in `[0, 1]`, sorted internally.

@@ -2,25 +2,32 @@
 % Please edit documentation in R/patterns.R
 \name{waterbomb}
 \alias{waterbomb}
-\title{Waterbomb research placeholder}
+\title{Construct an open waterbomb tessellation}
 \usage{
-waterbomb(n_rows = 4, n_cols = 4, a = 1, b = 1)
+waterbomb(n_rows = 4, n_cols = 4, a = 1, b = a)
 }
 \arguments{
-\item{n_rows, n_cols}{Positive integer numbers of cells.}
+\item{n_rows, n_cols}{Positive integer cell counts. At least two columns
+are required to connect adjacent half-rows along an edge.}
 
-\item{a, b}{Positive facet side lengths.}
+\item{a, b}{Positive horizontal and vertical cell pitches. The layer
+height is \code{b / 2}.}
 }
 \value{
-No value; raises an informative error.
+A \code{crease_pattern} with triangular facets and a one-based
+\code{grid} whose cell centres have half-integer indices.
 }
 \description{
-The prototype returned a relabelled staggered grid, not a waterbomb
-tessellation. This entry point now fails explicitly until both its topology
-and kinematics have been established. No waterbomb benchmark is available.
+Corner rows alternate with shorter rows of cell centres. The default
+square cell has 45, 90, 45, 45, 90 and 45 degree sectors at each
+interior vertex. Unequal pitches give a rectangular extension.
+\code{\link[=fold]{fold()}} selects a symmetric open branch shared with \code{\link[=yoshimura]{yoshimura()}}.
+It does not model a closed tube or a spherical waterbomb.
 }
 \examples{
-try(waterbomb())
+p <- waterbomb(5, 5)
+plot_crease(p)
+plot_fold(fold(p, 0.7))
 }
 \seealso{
 Other pattern constructors:

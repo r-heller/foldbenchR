@@ -78,12 +78,31 @@ out of model fitting. Choose `k < n/2` for joint scoring. Rank scores break
 ties by row order and use linear working memory at fixed dimension.
 They still compare all pairs. Start with a few hundred points.
 
+## Bend a triangular sheet
+
+![Yoshimura and waterbomb sheets at three stages of the open path. The rows have different outlines and triangular facets.](man/figures/open-sheets.png)
+
+```r
+y <- yoshimura(n_rows = 6, n_cols = 5, b = sqrt(3) / 2)
+w <- waterbomb(5, 5)
+plot_crease(w)
+plot_fold(fold(y, theta = 0.6))
+benchmark_folds(w, c(0, 0.5, 1), seed = 41)
+```
+
+The [worked comparison in Folding in R](https://github.com/r-heller/folding-in-r/blob/main/08-building-benchmarks.Rmd)
+follows both cuts across 20 seeds. The book uses column counts first
+and normalises its reconstruction error by the spread of the chart.
+The package uses rows first and reports RMSE in material units.
+
 ## Tutorials
 
 * `vignette("foldbenchR", package = "foldbenchR")` walks through the
   geometry, sampling, alignment and the four scores.
 * `vignette("paired-benchmarks", package = "foldbenchR")` covers matched
   seeds, noise, neighbourhood size, product sheets and orthonormal lifts.
+* `vignette("open-sheets", package = "foldbenchR")` explains the two
+  triangular cuts and checks the fold with the original edge lengths.
 * The installed files `system.file("examples", package = "foldbenchR")`
   include a runnable benchmark and both plotting helpers. Run
   `Rscript tools/render-figures.R` from the repository root with **pkgload**
@@ -92,21 +111,20 @@ They still compare all pairs. Start with a few hundred points.
 ## Scope and migration
 
 The [geometry notes](https://github.com/r-heller/foldbenchR/blob/main/GEOMETRY.md)
-give the rigid-panel map and provenance. `theta` is a fraction of the
-sector angle. Use `0 <= theta < 1` for experiments because facets can
-overlap at 1. The target is flat Euclidean position. Distances can differ
-from shortest paths constrained to the finite sheet. The model omits
-stiffness, thickness and collision mechanics.
-
-Only Miura folds are supported. `yoshimura()` gives a flat triangular mesh.
-`waterbomb()` raises an informative error. The shortcut heuristic retains
+give the rigid-panel maps and provenance. All paths start flat.
+Miura reaches collapse at `theta = 1`, so use smaller values for
+Miura experiments. For Yoshimura and waterbomb, one marks the end
+of an open arc with a gap between the ends. Equal fractions need
+not give equal curvature. The model omits thickness and contact.
+The target is flat Euclidean position. Distances can differ from
+shortest paths confined to the sheet. The shortcut heuristic retains
 a quadratic distance matrix and depends on the sample, grid and `k`.
 
 Recompute version 0.1 results. Version 0.2 replaced the accordion map and
 introduced normalised `theta`. The Miura parameter `b` is a side length
 (old flat row height `h` corresponds to `b = h / sin(alpha)`). Vertex
-ordering is preserved. Boundaries are labelled `B`, and unassigned
-Yoshimura creases are labelled `U`. Version 0.4 checks seeds and noise
+ordering is preserved. Boundaries are labelled `B`. Version 0.5 assigns
+`M` and `V` to the formerly unassigned interior Yoshimura creases. Version 0.4 checks seeds and noise
 fields strictly. Spell out each noise type and use integer seeds.
 
 ## Citation

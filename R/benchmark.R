@@ -42,7 +42,7 @@ score_embedding <- function(embedding, truth, k = 10) {
 #' @inheritParams sample_manifold
 #' @inheritParams score_embedding
 #' @param grid Numeric vector of normalised fold parameters in `[0, 1]`.
-#'   Order and repeats are preserved. Prefer values below one for benchmarks.
+#'   Order and repeats are preserved. For Miura use values below one.
 #' @param embed Function of one `n x 3` matrix, returning a finite numeric
 #'   `n x 2` matrix in the same row order. `NULL` uses [stats::prcomp()].
 #'   One random stream covers sampling followed by successive function calls.

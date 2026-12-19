@@ -13,3 +13,4 @@ save_plot <- function(plot, path, height) {
 }
 save_plot(fold_gallery(p), "miura.png", 2.45)
 save_plot(pca_curves(results), "benchmark.png", 3.25)
+save_plot(open_gallery(), "open-sheets.png", 5.2)

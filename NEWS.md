@@ -1,3 +1,13 @@
+# foldbenchR 0.5.0
+
+* Add open Yoshimura and waterbomb sheets with a bounded symmetric path.
+  Interior Yoshimura creases now carry mountain and valley labels. Waterbomb
+  defaults to square cells and requires at least two columns.
+* Support triangular facets in sampling, reflected material noise, paired
+  benchmarks, static projections and rotatable 3D views.
+* Document geometry, endpoint conventions and independent checks in
+  `vignette("open-sheets")`. Miura indexing and fold parameters are unchanged.
+
 # foldbenchR 0.4.0
 
 * Add `benchmark_folds()` for paired sweeps with fixed material points,

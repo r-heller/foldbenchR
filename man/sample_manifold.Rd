@@ -2,7 +2,7 @@
 % Please edit documentation in R/fold.R
 \name{sample_manifold}
 \alias{sample_manifold}
-\title{Sample a finite folded Miura sheet}
+\title{Sample a finite folded sheet}
 \usage{
 sample_manifold(
   pattern,
@@ -13,7 +13,7 @@ sample_manifold(
 )
 }
 \arguments{
-\item{pattern}{A Miura \code{crease_pattern}.}
+\item{pattern}{A \code{crease_pattern}.}
 
 \item{theta}{Normalised folding parameter; see \code{\link[=fold]{fold()}}.}
 

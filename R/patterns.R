@@ -62,12 +62,13 @@ miura_ori <- function(n_rows = 4, n_cols = 4, a = 1, b = 1, alpha = pi / 3) {
   )
 }
 
-#' Construct a flat Yoshimura diamond pattern
+#' Construct an open Yoshimura diamond pattern
 #'
-#' Returns a triangular tessellation for inspecting flat geometry. Interior
-#' edges are `"U"` (unassigned): no folding branch is certified here. [fold()]
-#' and [sample_manifold()] reject this family. This is not a second benchmark
-#' mechanism. `b` is the row height for this constructor.
+#' Each row is shifted by half a pitch relative to its neighbours.
+#' `a` is the horizontal pitch and `b` is the height between rows.
+#' Set `b = a * sqrt(3) / 2` for equilateral triangles. On the open
+#' branch of [fold()], horizontal interior creases are valleys and
+#' oblique interior creases are mountains.
 #'
 #' @inheritParams miura_ori
 #' @return A `crease_pattern`, with triangular facets.
@@ -79,6 +80,7 @@ yoshimura <- function(n_rows = 4, n_cols = 4, a = 1, b = 1) {
   .check_grid(n_rows, n_cols, a, b)
   a <- as.double(a)
   b <- as.double(b)
+  .check_diamond(a, b)
   grid <- expand.grid(row = seq_len(n_rows + 1L), col = seq_len(n_cols + 1L))
   vertices <- cbind(
     x = (grid$col - 1L) * a + ((grid$row - 1L) %% 2L) * a / 2,
@@ -100,14 +102,7 @@ yoshimura <- function(n_rows = 4, n_cols = 4, a = 1, b = 1) {
       k <- k + 2L
     }
   }
-  edges <- do.call(rbind, lapply(facets, function(v) {
-    w <- c(v[-1], v[1])
-    cbind(from = pmin(v, w), to = pmax(v, w))
-  }))
-  key <- paste(edges[, 1], edges[, 2], sep = ":")
-  unique_edges <- !duplicated(key)
-  creases <- as.data.frame(edges[unique_edges, , drop = FALSE])
-  creases$assignment <- ifelse(duplicated(key, fromLast = TRUE)[unique_edges], "U", "B")
+  creases <- .triangle_creases(vertices, facets)
   structure(
     list(
       vertices = vertices, facets = facets, creases = creases,
@@ -118,19 +113,41 @@ yoshimura <- function(n_rows = 4, n_cols = 4, a = 1, b = 1) {
   )
 }
 
-#' Waterbomb research placeholder
+#' Construct an open waterbomb tessellation
 #'
-#' The prototype returned a relabelled staggered grid, not a waterbomb
-#' tessellation. This entry point now fails explicitly until both its topology
-#' and kinematics have been established. No waterbomb benchmark is available.
-#' @inheritParams miura_ori
-#' @return No value; raises an informative error.
+#' Corner rows alternate with shorter rows of cell centres. The default
+#' square cell has 45, 90, 45, 45, 90 and 45 degree sectors at each
+#' interior vertex. Unequal pitches give a rectangular extension.
+#' [fold()] selects a symmetric open branch shared with [yoshimura()].
+#' It does not model a closed tube or a spherical waterbomb.
+#'
+#' @param n_rows,n_cols Positive integer cell counts. At least two columns
+#'   are required to connect adjacent half-rows along an edge.
+#' @param a,b Positive horizontal and vertical cell pitches. The layer
+#'   height is `b / 2`.
+#' @return A `crease_pattern` with triangular facets and a one-based
+#'   `grid` whose cell centres have half-integer indices.
 #' @family pattern constructors
 #' @examples
-#' try(waterbomb())
+#' p <- waterbomb(5, 5)
+#' plot_crease(p)
+#' plot_fold(fold(p, 0.7))
 #' @export
-waterbomb <- function(n_rows = 4, n_cols = 4, a = 1, b = 1) {
-  .abort("waterbomb is not implemented. Use miura_ori() for benchmarks.")
+waterbomb <- function(n_rows = 4, n_cols = 4, a = 1, b = a) {
+  .check_grid(n_rows, n_cols, a, b)
+  if (n_cols < 2) .abort("Waterbomb requires at least two columns.")
+  if ((n_rows + 1) * (n_cols + 1) + n_rows * n_cols > 1e6) {
+    .abort("Pattern exceeds the supported limit of one million vertices.")
+  }
+  a <- as.double(a)
+  b <- as.double(b)
+  .check_diamond(a, b / 2)
+  mesh <- .waterbomb_mesh(as.integer(n_cols), as.integer(n_rows), a, b)
+  .check_coordinates(mesh$vertices)
+  mesh$creases <- .triangle_creases(mesh$vertices, mesh$facets)
+  mesh$family <- "waterbomb"
+  mesh$params <- list(n_rows = n_rows, n_cols = n_cols, a = a, b = b)
+  structure(mesh, class = "crease_pattern")
 }
 
 #' @export

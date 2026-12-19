@@ -86,17 +86,17 @@ autoplot.fold_manifold <- function(object, ...) {
   }
   p <- object$pattern$params
   a <- side(2, p$a)
-  b <- side(4, p$b)
+  b <- side(ncol(faces), p$b)
   normal <- a[, c(2, 3, 1), drop = FALSE] * b[, c(3, 1, 2), drop = FALSE] -
     a[, c(3, 1, 2), drop = FALSE] * b[, c(2, 3, 1), drop = FALSE]
-  light <- as.vector(normal %*% c(-0.57, -0.42, 0.70)) / sin(p$alpha)
+  light <- as.vector(normal %*% c(-0.57, -0.42, 0.70)) / sqrt(rowSums(normal^2))
   pmax(-1, pmin(1, light))
 }
 
 #' Inspect the folded facets in three dimensions
 #'
 #' `plot_fold()` draws an orthographic illustration, with facets shaded by
-#' orientation. Facets are painted back to front by row. Occlusion is
+#' orientation. Triangles are ordered by depth. Occlusion is
 #' approximate for steep folds. `plot_fold_3d()` uses the optional package
 #' 'plotly' for a rotatable mesh with equal axis units. Both views use the
 #' original facet indices. Neither detects collisions.
@@ -115,16 +115,22 @@ plot_fold <- function(object) {
   .check_fold(object)
   faces <- do.call(rbind, rev(object$pattern$facets))
   v <- object$coords
-  light <- .facet_light(object, faces)
-  u <- v[as.vector(t(faces)), , drop = FALSE]
   angle <- pi / 10
   elevation <- pi / 4
+  distance <- (v[, 2] * cos(angle) - v[, 1] * sin(angle)) * cos(elevation) -
+    v[, 3] * sin(elevation)
+  if (ncol(faces) == 3L) {
+    order_far <- order(rowMeans(matrix(distance[faces], nrow(faces))), decreasing = TRUE)
+    faces <- faces[order_far, , drop = FALSE]
+  }
+  light <- .facet_light(object, faces)
+  u <- v[as.vector(t(faces)), , drop = FALSE]
   depth <- u[, 2] * cos(angle) - u[, 1] * sin(angle)
   panels <- data.frame(
     x = u[, 1] * cos(angle) + u[, 2] * sin(angle),
     y = depth * sin(elevation) + u[, 3] * cos(elevation),
-    facet = rep(seq_len(nrow(faces)), each = 4L),
-    shade = rep(light, each = 4L)
+    facet = rep(seq_len(nrow(faces)), each = ncol(faces)),
+    shade = rep(light, each = ncol(faces))
   )
   ggplot2::ggplot(panels, ggplot2::aes(
     x = .data$x, y = .data$y,
@@ -149,7 +155,9 @@ plot_fold_3d <- function(object) {
   }
   v <- object$coords
   faces <- do.call(rbind, object$pattern$facets)
-  triangles <- rbind(faces[, 1:3], faces[, c(1, 3, 4)]) - 1L
+  triangles <- faces
+  if (ncol(faces) == 4L) triangles <- rbind(faces[, 1:3], faces[, c(1, 3, 4)])
+  triangles <- triangles - 1L
   edges <- object$pattern$creases
   lines <- v[as.vector(rbind(edges$from, edges$to, NA_integer_)), , drop = FALSE]
   # Keep the longest axis bounded as the height approaches zero.
@@ -166,7 +174,7 @@ plot_fold_3d <- function(object) {
   mesh <- plotly::plot_ly(
     x = v[, 1], y = v[, 2], z = v[, 3], type = "mesh3d",
     i = triangles[, 1], j = triangles[, 2], k = triangles[, 3],
-    facecolor = rep(face_colour, 2L), flatshading = TRUE, hoverinfo = "x+y+z",
+    facecolor = rep(face_colour, ncol(faces) - 2L), flatshading = TRUE, hoverinfo = "x+y+z",
     lighting = list(ambient = 0.86, diffuse = 0.22, specular = 0.03),
     lightposition = list(x = -100, y = -200, z = 300)
   )

@@ -17,6 +17,7 @@ articles:
   contents:
   - foldbenchR
   - paired-benchmarks
+  - open-sheets
   - articles/geometry
 
 reference:
@@ -28,6 +29,8 @@ reference:
 - title: Construct and sample a sheet
   contents:
   - miura_ori
+  - yoshimura
+  - waterbomb
   - fold
   - unfold
   - sample_manifold
@@ -44,10 +47,6 @@ reference:
   - plot_crease
   - plot_fold
   - autoplot.fold_manifold
-- title: Flat patterns and unsupported mechanisms
-  contents:
-  - yoshimura
-  - waterbomb
 - title: Package
   contents:
   - foldbenchR-package

@@ -43,3 +43,15 @@ pca_curves <- function(results) {
       plot.margin = ggplot2::margin(10, 15, 8, 10)
     )
 }
+
+open_gallery <- function() {
+  sheets <- list(Yoshimura = foldbenchR::yoshimura(6, 5, b = sqrt(3) / 2),
+                 Waterbomb = foldbenchR::waterbomb(5, 5))
+  grid <- c(0, 0.35, 0.65)
+  g <- fold_gallery(sheets[[1]], grid)
+  g$data <- do.call(rbind, lapply(names(sheets), function(name) {
+    data.frame(fold_gallery(sheets[[name]], grid)$data, cut = name)
+  }))
+  g$data$cut <- factor(g$data$cut, levels = names(sheets))
+  g + ggplot2::facet_grid(cut ~ view)
+}

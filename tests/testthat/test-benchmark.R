@@ -56,5 +56,6 @@ test_that("the PCA control is exact when flat and seeds cover stochastic callbac
   expect_error(benchmark_folds(p, grid = 1.01), "grid")
   expect_error(benchmark_folds(p, embed = 1), "embed")
   expect_error(benchmark_folds(p, n = 20, k = 10), "half")
-  expect_error(benchmark_folds(yoshimura()), "No certified")
+  p$family <- "unrecognised"
+  expect_error(benchmark_folds(p), "Unknown folding")
 })

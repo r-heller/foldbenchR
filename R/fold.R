@@ -18,26 +18,36 @@ unfold <- function(pattern) {
   pattern$vertices
 }
 
-#' Rigidly fold a Miura sheet
+#' Rigidly fold a finite sheet
 #'
-#' Uses the closed-form Miura placement documented in `GEOMETRY.md`. All
-#' pairwise distances within each facet are preserved. This is an ideal
-#' zero-thickness kinematic model, without collision/contact mechanics.
-#' @param pattern A Miura `crease_pattern`.
-#' @param theta Normalised folding parameter in `[0, 1]`: zero is flat and one
-#'   is fully folded. Overlap is possible at this endpoint.
-#'   For manifold benchmarks use `theta < 1`; this parameter is not a dihedral angle.
-#' @return A `fold_manifold` with `coords`, `truth`, `pattern`, `theta` and
-#'   `corrugation_angle` (radians, equal to `theta * alpha`).
+#' The placements in `GEOMETRY.md` preserve every facet in an ideal
+#' zero-thickness sheet. No thickness or contact mechanics are simulated.
+#' @param pattern A `crease_pattern`.
+#' @param theta Fraction of the selected path in `[0, 1]`. Zero is flat.
+#'   One gives the collapsed Miura limit or the end of the bounded open
+#'   arc for Yoshimura and waterbomb. It is not a dihedral angle.
+#' @return A `fold_manifold` with `coords`, `truth`, `pattern` and `theta`.
+#'   Miura adds `corrugation_angle` in radians. Triangular sheets add
+#'   `half_step` (half the turn per pitch in radians) and `rise` (axial
+#'   distance between successive layers).
 #' @family folding
 #' @examples
 #' m <- fold(miura_ori(3, 3), theta = 0.5)
 #' dim(m$coords)
 #' @export
 fold <- function(pattern, theta = 0) {
-  .check_miura(pattern)
+  .check_family(pattern)
   .check_theta(theta)
   p <- pattern$params
+  if (pattern$family != "miura") {
+    g <- .diamond_geometry(pattern, theta)
+    coords <- .diamond_vertices(pattern$vertices, g)
+    .check_coordinates(coords)
+    return(structure(list(
+      coords = coords, truth = pattern$vertices, pattern = pattern,
+      theta = theta, half_step = g$beta, rise = g$rise
+    ), class = "fold_manifold"))
+  }
   phi <- theta * p$alpha
   i <- pattern$grid$col - 1L
   j <- pattern$grid$row - 1L
@@ -59,10 +69,11 @@ fold <- function(pattern, theta = 0) {
 
 # Map material points by their cell coordinates, preserving the affine facet map.
 .map_flat <- function(pattern, truth, theta) {
-  vertices <- fold(pattern, theta)$coords
   if (theta == 0) {
     return(cbind(truth, z = 0))
   }
+  if (pattern$family != "miura") return(.map_triangles(pattern, truth, theta))
+  vertices <- fold(pattern, theta)$coords
   p <- pattern$params
   h <- p$b * sin(p$alpha)
   offset <- p$b * cos(p$alpha)
@@ -84,13 +95,13 @@ fold <- function(pattern, theta = 0) {
   ifelse(z <= upper, z, 2 * upper - z)
 }
 
-#' Sample a finite folded Miura sheet
+#' Sample a finite folded sheet
 #'
 #' Selects equal-area facets uniformly and samples uniformly within each facet.
 #' Coordinates are mapped through that same rigid facet map. A supplied seed
 #' makes the sample reproducible; the caller's random-number state is restored
 #' afterwards.
-#' @param pattern A Miura `crease_pattern`.
+#' @param pattern A `crease_pattern`.
 #' @param theta Normalised folding parameter; see [fold()].
 #' @param n Positive integer number of points.
 #' @param noise Named list with `type` (`"none"`, `"ambient"`, `"manifold"`,
@@ -117,28 +128,39 @@ sample_manifold <- function(pattern, theta = 0, n = 500,
 }
 
 .draw_sample <- function(pattern, n, noise) {
-  .check_miura(pattern)
+  .check_family(pattern)
   .check_count(n, "n")
   noise <- .check_noise(noise)
   type <- noise$type
   sd <- noise$sd
   p <- pattern$params
   flat <- pattern$vertices
-  rows <- sample.int(p$n_rows, n, replace = TRUE)
-  cols <- sample.int(p$n_cols, n, replace = TRUE)
-  idx <- (cols - 1L) * (p$n_rows + 1L) + rows
-  u <- flat[idx, , drop = FALSE] +
-    (flat[idx + 1L, , drop = FALSE] - flat[idx, , drop = FALSE]) * stats::runif(n) +
-    (flat[idx + p$n_rows + 1L, , drop = FALSE] - flat[idx, , drop = FALSE]) * stats::runif(n)
+  if (pattern$family == "miura") {
+    rows <- sample.int(p$n_rows, n, replace = TRUE)
+    cols <- sample.int(p$n_cols, n, replace = TRUE)
+    idx <- (cols - 1L) * (p$n_rows + 1L) + rows
+    u <- flat[idx, , drop = FALSE] +
+      (flat[idx + 1L, , drop = FALSE] - flat[idx, , drop = FALSE]) * stats::runif(n) +
+      (flat[idx + p$n_rows + 1L, , drop = FALSE] - flat[idx, , drop = FALSE]) * stats::runif(n)
+    h <- p$b * sin(p$alpha)
+    offset <- p$b * cos(p$alpha)
+    layers <- p$n_rows
+  } else {
+    u <- .triangle_sample(pattern, n)
+    h <- .diamond_geometry(pattern, 0)$h
+    offset <- p$a / 2
+    layers <- p$n_rows * if (pattern$family == "waterbomb") 2 else 1
+  }
   if (type == "manifold" && sd > 0) {
     u <- u + matrix(stats::rnorm(2 * n, 0, sd), nrow = n)
-    h <- p$b * sin(p$alpha)
-    u[, 2] <- .reflect_interval(u[, 2], p$n_rows * h)
+    u[, 2] <- .reflect_interval(u[, 2], layers * h)
     ycell <- u[, 2] / h
-    row <- pmin(floor(ycell), p$n_rows - 1L)
+    row <- pmin(floor(ycell), layers - 1L)
     v <- ycell - row
-    shift <- ifelse(row %% 2L == 0L, v, 1 - v) * p$b * cos(p$alpha)
-    u[, 1] <- shift + .reflect_interval(u[, 1] - shift, p$n_cols * p$a)
+    shift <- ifelse(row %% 2L == 0L, v, 1 - v) * offset
+    width <- p$n_cols * p$a
+    if (pattern$family == "waterbomb") width <- width - 2 * shift
+    u[, 1] <- shift + .reflect_interval(u[, 1] - shift, width)
   }
   .check_coordinates(u)
   delta <- NULL
@@ -162,7 +184,7 @@ sample_manifold <- function(pattern, theta = 0, n = 500,
 #' Product of folded manifolds
 #'
 #' Stack the ambient and material coordinates of several samples by row.
-#' For `k` independently sampled Miura sheets the product has `2k` material
+#' For `k` independently sampled sheets the product has `2k` material
 #' coordinates and `3k` ambient coordinates. Reusing the same sample can
 #' reduce intrinsic dimension. Rows are paired by position.
 #'

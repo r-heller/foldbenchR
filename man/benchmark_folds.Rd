@@ -15,10 +15,10 @@ benchmark_folds(
 )
 }
 \arguments{
-\item{pattern}{A Miura \code{crease_pattern}.}
+\item{pattern}{A \code{crease_pattern}.}
 
 \item{grid}{Numeric vector of normalised fold parameters in \verb{[0, 1]}.
-Order and repeats are preserved. Prefer values below one for benchmarks.}
+Order and repeats are preserved. For Miura use values below one.}
 
 \item{n}{Positive integer number of points.}
 

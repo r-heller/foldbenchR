@@ -17,7 +17,7 @@ A \code{ggplot} for \code{plot_fold()} or a 'plotly' HTML widget for \code{plot_
 }
 \description{
 \code{plot_fold()} draws an orthographic illustration, with facets shaded by
-orientation. Facets are painted back to front by row. Occlusion is
+orientation. Triangles are ordered by depth. Occlusion is
 approximate for steep folds. \code{plot_fold_3d()} uses the optional package
 'plotly' for a rotatable mesh with equal axis units. Both views use the
 original facet indices. Neither detects collisions.

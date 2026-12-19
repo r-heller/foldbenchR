@@ -1,4 +1,9 @@
-# Standalone Miura benchmarks
+# Standalone sheet benchmarks
+
+## Version 0.5
+
+Open symmetric paths now cover Yoshimura and waterbomb. Other branches,
+closed tubes, thickness and contact remain outside this model.
 
 ## Version 0.4
 

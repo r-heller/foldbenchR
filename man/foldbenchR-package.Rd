@@ -13,7 +13,8 @@ See \code{\link[=plot_fold]{plot_fold()}} for static and interactive views of th
 }
 \seealso{
 \code{vignette("foldbenchR", package = "foldbenchR")},
-\code{vignette("paired-benchmarks", package = "foldbenchR")}
+\code{vignette("paired-benchmarks", package = "foldbenchR")},
+\code{vignette("open-sheets", package = "foldbenchR")}
 }
 \author{
 \strong{Maintainer}: R. Heller \email{raban.heller@uni-ulm.de} (affiliation: Ulm University) [copyright holder]

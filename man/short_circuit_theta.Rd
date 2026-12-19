@@ -13,7 +13,7 @@ short_circuit_theta(
 )
 }
 \arguments{
-\item{pattern}{A Miura \code{crease_pattern}.}
+\item{pattern}{A \code{crease_pattern}.}
 
 \item{k}{Positive integer neighbourhood size less than \code{n}.}
 

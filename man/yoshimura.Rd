@@ -2,7 +2,7 @@
 % Please edit documentation in R/patterns.R
 \name{yoshimura}
 \alias{yoshimura}
-\title{Construct a flat Yoshimura diamond pattern}
+\title{Construct an open Yoshimura diamond pattern}
 \usage{
 yoshimura(n_rows = 4, n_cols = 4, a = 1, b = 1)
 }
@@ -15,10 +15,11 @@ yoshimura(n_rows = 4, n_cols = 4, a = 1, b = 1)
 A \code{crease_pattern}, with triangular facets.
 }
 \description{
-Returns a triangular tessellation for inspecting flat geometry. Interior
-edges are \code{"U"} (unassigned): no folding branch is certified here. \code{\link[=fold]{fold()}}
-and \code{\link[=sample_manifold]{sample_manifold()}} reject this family. This is not a second benchmark
-mechanism. \code{b} is the row height for this constructor.
+Each row is shifted by half a pitch relative to its neighbours.
+\code{a} is the horizontal pitch and \code{b} is the height between rows.
+Set \code{b = a * sqrt(3) / 2} for equilateral triangles. On the open
+branch of \code{\link[=fold]{fold()}}, horizontal interior creases are valleys and
+oblique interior creases are mountains.
 }
 \examples{
 plot_crease(yoshimura(3, 4))

@@ -1,9 +1,11 @@
-# Verification guide for version 0.4
+# Verification guide for version 0.5
 
 The tests use synthetic sheets with known material coordinates. Run the
 checks in [CONTRIBUTING.md](CONTRIBUTING.md) and the installed benchmark.
 For changes to the geometry or scoring, also review the following cases.
 
+* `test-diamonds.R` checks every triangular side, crease signs and activity,
+  the waterbomb half-angle relation, material interpolation and mesh indices.
 * `test-audit.R` compares neighbour scores with independent full distance
   matrices. It covers ties, extreme coordinate units, nearly closed folds,
   all-facet interiors, single-row inputs and invalid simulation settings.

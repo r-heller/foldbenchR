@@ -1,4 +1,4 @@
-test_that("constructors expose actual facet meshes and unsupported mechanisms fail", {
+test_that("constructors expose actual facet meshes", {
   p <- miura_ori(3, 4)
   expect_equal(nrow(p$vertices), 20L)
   expect_length(p$facets, 12L)
@@ -7,10 +7,16 @@ test_that("constructors expose actual facet meshes and unsupported mechanisms fa
   y <- yoshimura(3, 4)
   expect_length(y$facets, 24L)
   expect_true(all(lengths(y$facets) == 3L))
-  expect_setequal(unique(y$creases$assignment), c("B", "U"))
-  expect_error(fold(y, 0.5), "No certified folding")
-  expect_error(sample_manifold(y), "No certified folding")
-  expect_error(waterbomb(), "not implemented")
+  expect_setequal(unique(y$creases$assignment), c("B", "M", "V"))
+  w <- waterbomb(5, 5)
+  expect_equal(nrow(w$vertices), 61L)
+  expect_equal(nrow(w$creases), 150L)
+  expect_length(w$facets, 90L)
+  expect_equal(sum(w$creases$assignment == "B"), 30L)
+  expect_error(waterbomb(2, 1), "two columns")
+  expect_error(waterbomb(800, 800), "limit")
+  expect_error(waterbomb(b = 1e-30), "range")
+  expect_error(yoshimura(a = 1e-30), "range")
 })
 
 test_that("Kawasaki and Maekawa are checked on actual interior incidence", {

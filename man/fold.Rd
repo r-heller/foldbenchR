@@ -2,25 +2,26 @@
 % Please edit documentation in R/fold.R
 \name{fold}
 \alias{fold}
-\title{Rigidly fold a Miura sheet}
+\title{Rigidly fold a finite sheet}
 \usage{
 fold(pattern, theta = 0)
 }
 \arguments{
-\item{pattern}{A Miura \code{crease_pattern}.}
+\item{pattern}{A \code{crease_pattern}.}
 
-\item{theta}{Normalised folding parameter in \verb{[0, 1]}: zero is flat and one
-is fully folded. Overlap is possible at this endpoint.
-For manifold benchmarks use \code{theta < 1}; this parameter is not a dihedral angle.}
+\item{theta}{Fraction of the selected path in \verb{[0, 1]}. Zero is flat.
+One gives the collapsed Miura limit or the end of the bounded open
+arc for Yoshimura and waterbomb. It is not a dihedral angle.}
 }
 \value{
-A \code{fold_manifold} with \code{coords}, \code{truth}, \code{pattern}, \code{theta} and
-\code{corrugation_angle} (radians, equal to \code{theta * alpha}).
+A \code{fold_manifold} with \code{coords}, \code{truth}, \code{pattern} and \code{theta}.
+Miura adds \code{corrugation_angle} in radians. Triangular sheets add
+\code{half_step} (half the turn per pitch in radians) and \code{rise} (axial
+distance between successive layers).
 }
 \description{
-Uses the closed-form Miura placement documented in \code{GEOMETRY.md}. All
-pairwise distances within each facet are preserved. This is an ideal
-zero-thickness kinematic model, without collision/contact mechanics.
+The placements in \code{GEOMETRY.md} preserve every facet in an ideal
+zero-thickness sheet. No thickness or contact mechanics are simulated.
 }
 \examples{
 m <- fold(miura_ori(3, 3), theta = 0.5)
